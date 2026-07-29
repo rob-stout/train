@@ -3,18 +3,20 @@
 **Surface:** `TrainWatch/Session`, `TrainWatch/Start`, `Packages/TrainMetricViews`
 **Consumes:** `MetricKind`, `MetricPage`, `ScreenLayout`, `LayoutAssignment` (PLAN §2);
 `LiveMetricsStore` / `MetricSource` protocol (PLAN Lane 1/2)
-**Status:** **NEEDS REVISION — one section only** (sr-designer sign-off pass, 2026-07-28).
-See `DESIGN/reviews/01-review.md`. R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 are all
-**verified landed**; the Water Lock API contract (§1.5) and the watch canvas dimensions
-(§2.5) are confirmed against current Apple documentation and carry no outstanding `TODO`s.
-**R6 (dense-grid fit audit) is verified incomplete** — the audit was re-run for the 5/6-slot
-numerals but not for the labels the unit was moved into, not for the 5-slot footer's height,
-and not at all for the 4-slot grid, which predates R5's lowering of the width floor from
-176pt to 162pt. Three required changes (**R13, R14, R15**) are specified in **§2.5a**.
-Everything outside §2.5 and §2.5a is signed off and **safe for Lanes 1, 2, 4 and 5 to
-consume today**, including the token tables (§2.1a–d, §2.2) and the haptic vocabulary
-(§1.6) that `DESIGN/03` binds to. Lane 2 should not build the 4-, 5- or 6-slot grid
-recipes until R13–R15 land; 1-, 2- and 3-slot recipes are unaffected.
+**Status:** **REVISION APPLIED — R13/R14/R15, scoped to §2.4/§2.5** (author revision,
+2026-07-28, responding to the sr-designer sign-off pass of the same date). See
+`DESIGN/reviews/01-review.md` for the sign-off findings; §2.5a documents the numeric audit
+that motivated each fix and is retained as evidence, marked resolved. **R13** — canonical
+short-label column added to §2.4, exhaustive across all 23 `MetricKind`s, and the 6-slot
+rule corrected to reference it instead of deriving a label ad hoc. **R14** — 5-slot footer
+re-proportioned to a 35%/33%/32% row split (from ~40%/~35%/~25%), matching what the footer's
+own type ramp requires at the 40mm floor. **R15** — unit suppression extended to the 4-slot
+grid at 40/41mm only (42mm+ keeps the unit inline), with its own new cell rule and fit
+table. Also absorbed a `state.pressed` token (92% scale, 80ms) into §2.1d, reconciling
+`DESIGN/03` §2.2's local definition into a binding, per the coordinator's follow-up request.
+Everything outside §2.4/§2.5 was already signed off in the prior pass (R1–R12; token tables
+§2.1a–d/§2.2, haptic vocabulary §1.6, states §4, VoiceOver §6, Pool Swim §7) and is
+unaffected by this revision. Pending sr-designer re-verification of this pass.
 **Author:** Design track, Phase 1 Lane 1/2 spec (item 1 of 5, per PLAN §6 ordering)
 
 ---
@@ -352,7 +354,7 @@ the assignment above put 42mm in the 8pt group — the breakpoint is 45mm in bot
 `radius.full` (capsule buttons, the End/Pause circular controls). Nested elements always
 take a smaller radius than their parent.
 
-### 2.1d Design tokens — motion *(applied post-review — R1)*
+### 2.1d Design tokens — motion *(applied post-review — R1; extended in the R13–R15 revision)*
 
 `motion.page` 0.30s `.easeInOut` — page transitions and the §1.3 auto-return; **this token
 is load-bearing cross-spec** — `DESIGN/03-stacks-checkin.md` §5.3's double-tap guard
@@ -360,6 +362,19 @@ references "~300ms page-transition-out" and binds to this exact value, so a chan
 a change there. `motion.value` 0.25s `.easeInOut` — placeholder→live value cross-fades
 (§4.1, §4.2). `motion.pulse` 1.2s `.easeInOut` loop — acquiring glyphs (§4.1, §4.2).
 `motion.none` — forced in AOD (§1.4) and whenever Reduce Motion is on, with no exceptions.
+
+**`state.pressed`** — 92% scale, 80ms `.easeOut`, applied to any tappable tile or button on
+touch-down (reverts on release/cancel at the same duration). One press treatment shared
+across the whole app: every tappable surface in this document (Controls page buttons §1.2,
+Start-screen rows §3.2, any future tappable metric tile) uses this token rather than each
+consumer inventing its own feedback curve. `DESIGN/03-stacks-checkin.md` §2.2 currently
+self-defines an identical 92%/80ms press state for its check-in buttons — **this token
+becomes the binding, and 03's local definition should be read as already satisfied by it**,
+the same reconciliation R1 already did for `type.*`/`space.*`/`color.*`. Fast (80ms) and
+subtle (92%, not the more dramatic 90–95% range some systems use) deliberately, since a
+workout surface is tapped far more often per session than a typical app button and a
+heavier press animation would read as sluggish under repeated use (Lap, in particular, is
+meant to feel instant).
 
 ### 2.2 Design tokens — color (semantic, Active / AOD)
 
@@ -438,34 +453,50 @@ crammed into a 26pt-numeral grid cell, because their content doesn't compress th
 Format: **Kind** — anatomy · value format · SF Symbol (used only in the layout editor's
 picker UI and Start-screen context, not on the tile itself — tiles are text-forward, not
 icon-forward, since icons don't disambiguate at a glance the way a labeled number does) ·
-color behavior · AOD notes.
+color behavior · AOD notes · **short label** *(new column — R13)*.
 
-| MetricKind | Anatomy | Value format | Symbol (picker only) | Color | AOD notes |
-|---|---|---|---|---|---|
-| `heartRate` | A | `152` + `bpm` | `heart.fill` | Numeral in `text.primary`. **No zone accent bar** — *applied at review:* the proposed 2pt left-edge zone bar encoded zone by colour and nothing else, which is precisely the colour-only-meaning failure the same line claimed to avoid, and it blurred this kind's identity against `hrZone`. A user who wants zone picks `hrZone`. | Unchanged; numeral only |
-| `hrZone` | B | `152 bpm · Zone 3` + gauge | `waveform.path.ecg` | Gauge fill = current zone color | Gauge hidden; "Zone 3" text remains |
-| `pace` | A | `8'42"` + `/mi` (or `/km`) | `speedometer` | `text.primary` | Unchanged; numeral + unit only, no app-side dimming (§1.4a) *(corrected at sign-off — the row previously read "just dimmed," the one surviving instance of the darkening R2/§1.4a forbids)* |
-| `rollingPace` | A | `8'30"` + `/mi` avg (label reads "AVG PACE" not "PACE") | `speedometer` | `text.primary` | — |
-| `distance` | A | `3.42` + `mi` (2 decimals until 10, then 1 decimal — see §4.11) | `location.fill` | `text.primary` | — |
-| `cadence` | A | `176` + `spm` | `figure.run` | `text.primary` | — |
-| `strideLength` | A | `1.12` + `m` | `ruler` | `text.primary` | outdoor-run-only; if unavailable, tile shows `–– m` (em-dash placeholder, §4.1) |
-| `groundContact` | A | `224` + `ms` | `timer` | `text.primary` | outdoor-run-only, same unavailable-state rule |
-| `verticalOscillation` | A | `8.1` + `cm` | `arrow.up.arrow.down` | `text.primary` | outdoor-run-only, same rule |
-| `runningPower` | A | `284` + `W` | `bolt.fill` | `text.primary` | — |
-| `calories` | A | `412` + `cal` (label "TOTAL CAL") | `flame.fill` | `text.primary` | — |
-| `activeCalories` | A | `380` + `cal` (label "ACTIVE CAL") | `flame` | `text.primary` | — |
-| `elapsedTime` | A | `42:18` (→`1:02:18` past 60min) | `clock.fill` | `text.primary` | seconds **retained and ticking at 1 Hz** (§1.4); shrink floor 17pt per §4.11 |
-| `elevationGain` | A | `+284` + `ft` | `mountain.2.fill` | `text.primary` | — |
-| `splits` | C | Scrolling list, most-recent split pinned top, 3 rows visible: `Mi 4  8'21"`, prior rows dimmed to `text.secondary` | `list.bullet` | Newest row `text.primary`, older rows `text.secondary` | List freezes at 1 Hz; only top 2 rows shown (row 3 dropped to save luminance) |
-| `segments` | C | Same list pattern as splits, but rows are Stacks segment summaries (`Rower  6:02  142bpm`) — full spec in Stacks check-in deliverable (PLAN §6 item 3); this page only defines it renders via anatomy C | `flag.fill` | same as splits | same as splits |
-| `cyclingPower` | A | `212` + `W` | `bolt.fill` | `text.primary` | — |
-| `cyclingCadence` | A | `88` + `rpm` | `arrow.triangle.2.circlepath` | `text.primary` | — |
-| `cyclingSpeed` | A | `18.4` + `mph` | `gauge.with.needle` | `text.primary` | — |
-| `ftpZone` | B | `212 W · Zone 4` + gauge | `bolt.badge.a.fill` | Gauge fill = `accent.zone.*` (shared ramp — review ruling 1) | Gauge hidden; `Zone 4` text and its `accent.zone.4` hue remain |
-| `liveStrain` | B | `11.4` (no unit — 0–21 scale is unitless, self-explanatory in context) + gauge | `chart.line.uptrend.xyaxis` | Gauge fill = `accent.strain.*` per current band; band word (`MODERATE`) shown in `type.label.s`, tinted `accent.strain.*`, **in both states** | Gauge hidden; numeral + band word remain. *Applied at review:* the band word was originally AOD-only, which made AOD show **more** content than Active — inverting §1.4's "dimmed photograph of itself" law and breaking spatial consistency between states. It also earns its place in Active, since it is what keeps the gauge from being colour-only. |
-| `activityRings` | C | Three concentric `WKInterfaceActivityRing`-equivalent arcs (Move/Exercise/Stand), centered, no numerals overlaid (rings are the whole tile) | `circle.circle.fill` | System ring colors (red/green/cyan) — **exempt from the AOD accent-collapse rule** because Apple's own system ring control already has a validated, battery-safe AOD rendering (thin dimmed arcs) — use it, don't reinvent | Uses system AOD ring rendering |
-| `pacer` | B | `+0:12` (ahead) or `-0:08` (behind) target pace + small gauge showing position vs. target line | `figure.run.circle` | `accent.pace.ahead` / `accent.pace.behind` (green/red) — **paired with a leading `+`/`–` sign so meaning never depends on color alone**, a11y requirement | Gauge hidden; sign + number carries all meaning (already color-independent) |
-| `stackSegment` | C | Current segment name (large) + elapsed-in-segment + "Next: Rower" preview line; full spec deferred to Stacks check-in deliverable | `square.stack.3d.up.fill` | `text.primary`, next-segment preview in `text.secondary` | Preview line hidden in AOD to reduce clutter; current segment name + timer remain |
+**Short label column, exhaustive by design.** One canonical short form per `MetricKind`,
+budgeted to fit a **65pt / ~9-uppercase-character** grid cell at the 40mm floor
+(`type.label.s`, §2.1). This is the form 5–6-slot grid cells use in place of the full label
+once the unit is folded in (§2.5's 6-slot and — as of R15 — 4-slot-at-40/41mm rules); it is
+also read directly by `DESIGN/02`'s metric picker (compact chip labels) and by `DESIGN/03`,
+so every row has one regardless of whether that `MetricKind`'s own anatomy ever actually
+reaches a dense grid cell (anatomy B/C kinds are excluded from 5–6-slot cells by §2.5, but
+still need a canonical short form for those other two consumers). Never truncated,
+abbreviated, or wrapped at render time — these strings *are* the rendered form, chosen once,
+here.
+
+| MetricKind | Anatomy | Value format | Symbol (picker only) | Color | AOD notes | Short label |
+|---|---|---|---|---|---|---|
+| `heartRate` | A | `152` + `bpm` | `heart.fill` | Numeral in `text.primary`. **No zone accent bar** — *applied at review:* the proposed 2pt left-edge zone bar encoded zone by colour and nothing else, which is precisely the colour-only-meaning failure the same line claimed to avoid, and it blurred this kind's identity against `hrZone`. A user who wants zone picks `hrZone`. | Unchanged; numeral only | `HR BPM` |
+| `hrZone` | B | `152 bpm · Zone 3` + gauge | `waveform.path.ecg` | Gauge fill = current zone color | Gauge hidden; "Zone 3" text remains | `HR ZONE` |
+| `pace` | A | `8'42"` + `/mi` (or `/km`) | `speedometer` | `text.primary` | Unchanged; numeral + unit only, no app-side dimming (§1.4a) *(corrected at sign-off — the row previously read "just dimmed," the one surviving instance of the darkening R2/§1.4a forbids)* | `PACE /MI` |
+| `rollingPace` | A | `8'30"` + `/mi` avg (label reads "AVG PACE" not "PACE") | `speedometer` | `text.primary` | — | `AVG /MI` |
+| `distance` | A | `3.42` + `mi` (2 decimals until 10, then 1 decimal — see §4.11) | `location.fill` | `text.primary` | — | `DIST MI` |
+| `cadence` | A | `176` + `spm` | `figure.run` | `text.primary` | — | `CAD SPM` |
+| `strideLength` | A | `1.12` + `m` | `ruler` | `text.primary` | outdoor-run-only; if unavailable, tile shows `–– m` (em-dash placeholder, §4.1) | `STRIDE M` |
+| `groundContact` | A | `224` + `ms` | `timer` | `text.primary` | outdoor-run-only, same unavailable-state rule | `GCT MS` |
+| `verticalOscillation` | A | `8.1` + `cm` | `arrow.up.arrow.down` | `text.primary` | outdoor-run-only, same rule | `VO CM` |
+| `runningPower` | A | `284` + `W` | `bolt.fill` | `text.primary` | — | `PWR W` |
+| `calories` | A | `412` + `cal` (label "TOTAL CAL") | `flame.fill` | `text.primary` | — | `CAL` |
+| `activeCalories` | A | `380` + `cal` (label "ACTIVE CAL") | `flame` | `text.primary` | — | `ACT CAL` |
+| `elapsedTime` | A | `42:18` (→`1:02:18` past 60min) | `clock.fill` | `text.primary` | seconds **retained and ticking at 1 Hz** (§1.4); shrink floor 17pt per §4.11 | `TIME` |
+| `elevationGain` | A | `+284` + `ft` | `mountain.2.fill` | `text.primary` | — | `ELEV FT` |
+| `splits` | C | Scrolling list, most-recent split pinned top, 3 rows visible: `Mi 4  8'21"`, prior rows dimmed to `text.secondary` | `list.bullet` | Newest row `text.primary`, older rows `text.secondary` | List freezes at 1 Hz; only top 2 rows shown (row 3 dropped to save luminance) | `SPLITS` |
+| `segments` | C | Same list pattern as splits, but rows are Stacks segment summaries (`Rower  6:02  142bpm`) — full spec in Stacks check-in deliverable (PLAN §6 item 3); this page only defines it renders via anatomy C | `flag.fill` | same as splits | same as splits | `SEGMENTS` |
+| `cyclingPower` | A | `212` + `W` | `bolt.fill` | `text.primary` | — | `PWR W` |
+| `cyclingCadence` | A | `88` + `rpm` | `arrow.triangle.2.circlepath` | `text.primary` | — | `CAD RPM` |
+| `cyclingSpeed` | A | `18.4` + `mph` | `gauge.with.needle` | `text.primary` | — | `SPD MPH` |
+| `ftpZone` | B | `212 W · Zone 4` + gauge | `bolt.badge.a.fill` | Gauge fill = `accent.zone.*` (shared ramp — review ruling 1) | Gauge hidden; `Zone 4` text and its `accent.zone.4` hue remain | `FTP ZONE` |
+| `liveStrain` | B | `11.4` (no unit — 0–21 scale is unitless, self-explanatory in context) + gauge | `chart.line.uptrend.xyaxis` | Gauge fill = `accent.strain.*` per current band; band word (`MODERATE`) shown in `type.label.s`, tinted `accent.strain.*`, **in both states** | Gauge hidden; numeral + band word remain. *Applied at review:* the band word was originally AOD-only, which made AOD show **more** content than Active — inverting §1.4's "dimmed photograph of itself" law and breaking spatial consistency between states. It also earns its place in Active, since it is what keeps the gauge from being colour-only. | `STRAIN` |
+| `activityRings` | C | Three concentric `WKInterfaceActivityRing`-equivalent arcs (Move/Exercise/Stand), centered, no numerals overlaid (rings are the whole tile) | `circle.circle.fill` | System ring colors (red/green/cyan) — **exempt from the AOD accent-collapse rule** because Apple's own system ring control already has a validated, battery-safe AOD rendering (thin dimmed arcs) — use it, don't reinvent | Uses system AOD ring rendering | `RINGS` |
+| `pacer` | B | `+0:12` (ahead) or `-0:08` (behind) target pace + small gauge showing position vs. target line | `figure.run.circle` | `accent.pace.ahead` / `accent.pace.behind` (green/red) — **paired with a leading `+`/`–` sign so meaning never depends on color alone**, a11y requirement | Gauge hidden; sign + number carries all meaning (already color-independent) | `PACER` |
+| `stackSegment` | C | Current segment name (large) + elapsed-in-segment + "Next: Rower" preview line; full spec deferred to Stacks check-in deliverable | `square.stack.3d.up.fill` | `text.primary`, next-segment preview in `text.secondary` | Preview line hidden in AOD to reduce clutter; current segment name + timer remain | `STACK` |
+
+`runningPower` and `cyclingPower` intentionally share `PWR W` — the two kinds are
+mutually exclusive by workout type (never assigned to the same page) and encode the same
+concept in different domains, the same reasoning review ruling Q1 already applied to the
+zone ramp.
 
 ### 2.5 Grid layouts — 1 to 6 slots
 
@@ -553,38 +584,66 @@ Stacked thirds:              Hero + 2:
 ```
 ┌─────────┬─────────┐
 │ HEART RATE│ PACE     │
-│ 152 bpm    │ 8'42"     │  ← type.metric.m (26pt) each cell
-├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤
+│ 152 bpm    │ 8'42" /mi  │  ← type.metric.m (26pt) at 42mm+; type.metric.m
+├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤     at 0.85 floor + short label at 40/41mm — see rule
 │ DISTANCE  │ CALORIES  │
 │ 3.42 mi   │ 412 cal    │
 └─────────┴─────────┘
 ```
 Equal quadrants, hairline cross-divider, 8pt inset per cell.
 
+**4-slot cell rule — width-suppression at 40/41mm (new — R15).** A 4-slot cell has the same
+2-column, ~65pt content width as a 6-slot cell at the 40mm floor (4 slots buys the grid
+*height*, not width, over 6). Measured against real cases:
+
+| Value (with inline unit) | Est. width @ 26pt | @ 0.85 scale floor (22.1pt, §2.5's ramp-step table) | 65pt cell (40/41mm) |
+|---|---|---|---|
+| `152` + `bpm` | ~70pt | ~64pt | fits *only* at the scale floor |
+| `3.42` + `mi` | ~69pt | ~61pt | fits *only* at the scale floor |
+| `8'42"` + `/mi` | ~81pt | ~72pt | **fails even at the scale floor** |
+
+"Fits only at the scale floor" is itself a failure by this document's own §2.5/R6 reasoning:
+a grid whose numerals render at different sizes for non-semantic reasons (some cells hit
+their floor, others don't) reads as broken, not adaptive. **Rule:**
+1. At **40mm and 41mm only**, 4-slot cells suppress the unit into the label using the same
+   canonical short-label column §2.4 defines for 5–6-slot cells (`PACE /MI`, `HR BPM`,
+   `DIST MI`, `CAL`) — numeral renders alone, at the un-suppressed `type.metric.m` (26pt)
+   size, no scale-floor compromise needed once the unit's width is off the numeral's line.
+2. At **42mm and above**, the unit stays inline as originally specified (`8'42" /mi`) — the
+   extra ~25pt of cell width at 42mm clears every case in the table above with room to
+   spare, so suppressing there would cost information for no legibility gain.
+3. This means the phone editor's per-watch-size preview (§2.5 device matrix, review ruling
+   Q2) now shows a genuinely different 4-slot tile at 40/41mm vs. 42mm+ — this is correct,
+   not a bug, and is exactly the kind of consequence that preview exists to surface before
+   the user commits to a layout.
+
 **5 slots — 2×2 grid + wide footer row** (`medium grid`, default) — the 5th slot always
 gets the full-width row (bottom), reserved for the metric that most benefits from width:
 splits, pacer, or liveStrain typically go here.
 ```
 ┌─────────┬─────────┐
-│ HEART RATE│ PACE     │  ← type.metric.s, top 2 cells (~40% height)
+│ HEART RATE│ PACE     │  ← type.metric.s, top 2 cells (35% height)
 ├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤
-│ DISTANCE  │ CADENCE   │  ← type.metric.s, mid 2 cells (~35% height)
+│ DISTANCE  │ CADENCE   │  ← type.metric.s, mid 2 cells (33% height)
 ├╌╌╌╌╌╌╌╌╌┴╌╌╌╌╌╌╌╌╌┤
-│ LIVE STRAIN  11.4      │  ← full-width footer row; anatomy B (gauges)
-└────────────────────┘     prohibited here, so this row is numeral-only.
-                            Anatomy C (splits/segments) IS allowed here —
-                            it is the one place at 5–6 slots that it is.
-                            Height and type size: see 5-slot rule below.
+│ LIVE STRAIN  11.4      │  ← full-width footer row (32% height);
+└────────────────────┘     anatomy B (gauges) prohibited here, so this
+                            row is numeral-only. Anatomy C (splits/segments)
+                            IS allowed here — it is the one place at 5–6
+                            slots that it is. Type size: see rule below.
 ```
 
-**5-slot cell rule (applied post-review — R6; audit finishes what the 6-slot rule started).**
-The original draft put `type.metric.m` (26pt) in the top-four cells — *wider* than the
-4-slot grid's own cells at the same type size, which cannot be correct since a 5-slot page
-has strictly less width per cell than a 4-slot one. Measured at the **40mm floor** (§2.5's
-device matrix, R5), the top-four cells have less content width than a 6-slot cell has at
-45mm. The 5-slot grid therefore follows the **same rule as 6-slot** for its top four cells:
-1. Top-four cells render at `type.metric.s` (21pt), unit suppressed into the label
-   (`PACE /MI`), exactly as §2.5's 6-slot rule specifies.
+**5-slot cell rule (applied post-review — R6, revised — R14; audit finishes what the
+6-slot rule started).** The original draft put `type.metric.m` (26pt) in the top-four
+cells — *wider* than the 4-slot grid's own cells at the same type size, which cannot be
+correct since a 5-slot page has strictly less width per cell than a 4-slot one. Measured at
+the **40mm floor** (§2.5's device matrix, R5), the top-four cells have less content width
+than a 6-slot cell has at 45mm. The 5-slot grid therefore follows the **same rule as
+6-slot** for its top four cells, and — new at R14 — the footer row's *height* is
+re-proportioned to match what its own type ramp actually needs:
+1. Top-four cells render at `type.metric.s` (21pt), unit suppressed into the label using
+   §2.4's canonical short-label column (`PACE /MI`), exactly as §2.5's 6-slot rule
+   specifies.
 2. The full-width footer cell has the width budget the top cells don't — it renders at
    `type.metric.m` (26pt) with the **unit still suppressed into the label**, since anatomy
    B is prohibited at 5–6 slots regardless of available width (a gauge in a 26pt-numeral row
@@ -592,6 +651,14 @@ device matrix, R5), the top-four cells have less content width than a 6-slot cel
    is numeral + band-word label only, no bar.
 3. Anatomy C (splits/segments as the wide row) keeps its own internal layout per §2.4 —
    this rule only governs anatomy A/B numeral sizing.
+4. **Row heights: 35% / 33% / 32%** (top two / mid two / footer), replacing the original
+   ~40%/~35%/~25% split. At the 197pt canvas height (40mm), the original ~25% footer was
+   ~49pt against a ~64pt requirement (`type.metric.m` line ~31pt + `type.label.s` line ~13pt
+   + 4pt gap + 2×`space.sm` inset ≈ 16pt) — a ~15pt shortfall — while the top-four cells,
+   at ~40%/~35% (79pt/69pt), needed only ~58pt combined and were carrying ~21pt of unused
+   slack. 35%/33%/32% (69pt/65pt/63pt at 40mm) gives the footer the room its own ramp step
+   requires and costs the top cells nothing they were using. These percentages are the
+   canonical split at every size — they hold at the 40mm floor and scale up cleanly.
 
 **6 slots — 3×2 grid** (`medium grid`) — the densest layout; editor should show a
 "this may be hard to read while moving" inline warning (see 01a note below) when a user
@@ -606,14 +673,19 @@ selects 6 slots, but does not block it.
 └─────────┴─────────┘     6-slot cells — see rule below.
 ```
 
-**6-slot cell rule (applied at review — the grid did not fit).** Measured at the 45mm
-canvas, a 6-slot cell has ~83pt of content width. `8'42" /mi` at `type.metric.s` +
-`type.unit` needs ~84pt; at 41mm (~72pt of content width) it fails outright, and
-`1:02:18` needs ~77pt. So, in 6-slot cells only:
-1. **The unit moves into the label**, which becomes the unit carrier: `PACE /MI`,
-   `DISTANCE MI`, `HEART RATE BPM` → practically `PACE /MI` etc. The cell renders numeral
-   only. This is the correct trade anyway — at this density the label is read once to
-   learn the tile's position and never again; the numeral is read every glance.
+**6-slot cell rule (applied at review — the grid did not fit; label form fixed — R13).**
+Measured at the 45mm canvas, a 6-slot cell has ~83pt of content width. `8'42" /mi` at
+`type.metric.s` + `type.unit` needs ~84pt; at 41mm (~72pt of content width) it fails
+outright, and `1:02:18` needs ~77pt. So, in 6-slot cells only:
+1. **The unit moves into the label**, which becomes the unit carrier — but the label itself
+   must be §2.4's **canonical short-label column** (`PACE /MI`, `DIST MI`, `HR BPM`), not
+   the full display name with the unit appended. *R13 finding:* at the 40mm floor a cell has
+   only ~65pt of label width — `DISTANCE MI` (~76pt) and `HEART RATE BPM` (~93pt) both
+   overflow the 11pt-floor label, which is exactly why §2.4 now defines a separate,
+   pre-shortened form per kind rather than deriving one ad hoc at render time. The cell
+   renders numeral only. This is the correct trade regardless of the label's exact text —
+   at this density the label is read once to learn the tile's position and never again; the
+   numeral is read every glance.
 2. **Anatomy B and C are prohibited in any 5- or 6-slot *grid cell*** (no gauges, no
    lists) — a cell that can't hold them shouldn't be offered them. *(Corrected at
    sign-off: this rule previously read "prohibited in 5- and 6-slot grids," which
@@ -659,14 +731,21 @@ editor (Lane 4 T4.2) must show this reflow in its own live preview** when previe
 accessibility text size, so a user who builds a 6-slot page understands the consequence
 before they rely on it mid-workout.
 
-### 2.5a Sign-off finding — the R6 fit audit is incomplete at the 40mm floor *(new — R13/R14/R15, sr-designer sign-off pass 2026-07-28)*
+### 2.5a Sign-off finding — the R6 fit audit is incomplete at the 40mm floor *(new — R13/R14/R15, sr-designer sign-off pass 2026-07-28; RESOLVED below, author revision 2026-07-28)*
 
-**This is the one section of this document that is not signed off.** R5 lowered the binding
-width floor from 176pt (41mm) to **162pt (40mm)** — an 8% cut — and R6's fit audit was
-re-run for the 5- and 6-slot *numerals* but not for (a) the labels the unit was moved into,
-(b) the 5-slot footer's *height*, or (c) the 4-slot grid, which predates both changes and
-was never re-audited against the new floor at all. All three fail on measurement. Everything
-else in §2.5 holds.
+**Resolution status: R13, R14, R15 all landed** — R13 in §2.4's new short-label column
+(and the 6-slot rule's item 1, corrected to reference it), R14 in the 5-slot diagram/rule's
+new 35%/33%/32% split, R15 in a new "4-slot cell rule" following the 4-slot diagram. This
+section is kept in full as the numeric evidence the resolutions above are answering — it is
+the show-your-work record, not a live TODO list; treat the operative rules as living in
+§2.4/§2.5 proper, this section as the audit that justified them.
+
+**This was the one section of this document that was not signed off.** R5 lowered the
+binding width floor from 176pt (41mm) to **162pt (40mm)** — an 8% cut — and R6's fit audit
+was re-run for the 5- and 6-slot *numerals* but not for (a) the labels the unit was moved
+into, (b) the 5-slot footer's *height*, or (c) the 4-slot grid, which predates both changes
+and was never re-audited against the new floor at all. All three failed on measurement.
+Everything else in §2.5 held.
 
 Shared geometry for all three, at 40mm: a 2-column cell is `162 / 2 − 2 × space.sm` =
 **65pt of content width**; the page is 197pt tall.
@@ -698,6 +777,8 @@ truncation (a clipped label is unlearnable, and §4.11's own principle is to dro
 deliberately rather than clip), by wrapping (§2.1 is `lineLimit(1)` throughout), or by
 breaching the 11pt floor. The short form belongs in §2.4's per-kind table as a new column,
 so Lane 2 reads one row per kind and `DESIGN/02` §3.4's picker can show it in preview.
+**RESOLVED — see §2.4's "Short label" column** (exhaustive, all 23 kinds) and the 6-slot
+rule's item 1, above, which now points to it instead of deriving a form ad hoc.
 
 **R14 — the 5-slot footer row is ~15pt too short at 40mm.** The diagram allocates the
 footer ~25% of canvas height = ~49pt. Its content needs ~64pt: `type.metric.m` (26pt →
@@ -707,6 +788,7 @@ slack. **Required resolution:** re-proportion the 5-slot page so the footer gets
 its own type ramp requires — ~35% / ~33% / ~32% at the floor is sufficient and costs the top
 cells nothing they were using. State the split as percentages that hold at 40mm, then let
 them scale.
+**RESOLVED — see the 5-slot diagram and rule's item 4, above:** 35%/33%/32% adopted verbatim.
 
 **R15 — the 4-slot grid was never re-audited at 162pt and fails for `pace`.** A 4-slot cell
 has the same 65pt of content width as a 6-slot cell at 40mm (both are 2-column; the 4-slot
@@ -726,6 +808,7 @@ same mechanism, the same short labels R13 introduces, and one more breakpoint �
 idea. Note the consequence for `DESIGN/02`: the phone editor's per-watch-size preview
 (§2.5 device matrix, review ruling Q2) will now show a 40mm owner a visibly different 4-slot
 tile than a 45mm owner, which is correct and is exactly what that preview exists to reveal.
+**RESOLVED — see the new "4-slot cell rule" following the 4-slot diagram, above.**
 
 ---
 
@@ -1152,13 +1235,15 @@ correction below), R4 (§1.6), R5 (§2.5 eight-row device matrix), R7 (§2.5 ref
 (§4.3/§4.4), R9 (§4.5), R10 (§4.6–§4.10), R11 (§6), R12 (§7). No `TODO`, `TBD` or
 placeholder markers remain in the document.
 
-**Verified NOT fully landed:** R6. Three follow-on required changes specified in **§2.5a**:
+**Verified NOT fully landed at the sign-off pass:** R6. Three follow-on required changes
+were specified in **§2.5a** and are now resolved in this revision:
 
-| # | What | Where |
+| # | What | Landed at |
 |---|---|---|
-| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.5a; resolution belongs in §2.4 as a new per-kind column |
-| R14 | Re-proportion the 5-slot page — the ~25% footer is ~15pt shorter than its own type ramp needs at 40mm, while the top cells carry ~21pt of slack | §2.5a; §2.5 5-slot diagram + rule |
-| R15 | Extend unit suppression to the **4-slot** grid at 40/41mm — never re-audited after R5 lowered the floor 176→162pt; `8'42" /mi` fails even at the 0.85 scale floor | §2.5a; §2.5 4-slot rule (new) |
+| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.4 "Short label" column (exhaustive, all 23 kinds); §2.5's 6-slot rule item 1 corrected to reference it; §2.5a marked resolved |
+| R14 | Re-proportion the 5-slot page — the ~25% footer is ~15pt shorter than its own type ramp needs at 40mm, while the top cells carry ~21pt of slack | §2.5 5-slot diagram + rule item 4 — new 35%/33%/32% split; §2.5a marked resolved |
+| R15 | Extend unit suppression to the **4-slot** grid at 40/41mm — never re-audited after R5 lowered the floor 176→162pt; `8'42" /mi` fails even at the 0.85 scale floor | §2.5 new "4-slot cell rule" (40/41mm suppress, 42mm+ inline unit); §2.5a marked resolved |
+| — | `state.pressed` token (92% scale, 80ms) — absorbed per coordinator follow-up so `DESIGN/03` §2.2's local definition becomes a binding to this spec instead of an independent one | §2.1d (extended) |
 
 **Fixed directly at sign-off (trivial, no author action):**
 1. §1.6 — `Pause` row marked "(shared with 03)". The prose said two rows were shared and
