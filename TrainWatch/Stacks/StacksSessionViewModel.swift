@@ -133,4 +133,21 @@ final class StacksSessionViewModel {
             StacksHapticPlayer.play(.staleReAlert)
         }
     }
+
+    // MARK: - Controls-page End Workout (DESIGN/03 RC-2)
+
+    /// Call from Lane 1's Controls-page End button, **before** it tears down
+    /// the `HKWorkoutSession` — closes out the in-flight station (or
+    /// pending check-in) so `segmentHistory` doesn't lose it, from either
+    /// `.running` or `.checkIn` (including after an instructor-added extra
+    /// round, where the final check-in's own "Finish Workout" path is no
+    /// longer reachable — see `StackSessionEngine.endWorkout`'s doc
+    /// comment). Fires no haptic of its own: DESIGN/03 §2.4 leaves
+    /// "End Workout confirmed" to the session-shell default, owned by 01.
+    func endWorkout() async {
+        try? await engine.endWorkout()
+        phase = engine.phase
+        staleTracker = nil
+        store.clearSessionState()
+    }
 }

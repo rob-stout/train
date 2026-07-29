@@ -202,6 +202,121 @@ struct StackSessionEngineTests {
         #expect(rejectedMarkers.allSatisfy { $0.start == $0.end })
     }
 
+    // MARK: - Controls-page End Workout
+
+    @Test("ending from .running closes the in-flight station with no trailing transition, invariant holds")
+    func endFromRunning() async throws {
+        let template = makeTemplate(segmentCount: 4)
+        let driving = MockSegmentDriving()
+        var clock = Date(timeIntervalSince1970: 0)
+        let engine = makeEngine(template: template, driving: driving, clock: { clock })
+        let sessionStart = clock
+
+        try await engine.start(startingIndex: 0) // treadmill
+        clock = clock.addingTimeInterval(245)
+        driving.nextStatsAvgHR = 150
+        driving.nextStatsCalories = 40
+
+        try await engine.endWorkout()
+
+        #expect(engine.phase == .finished)
+        let history = engine.state.segmentHistory
+        #expect(history.count == 1) // the open station only — no trailing transition
+        let entry = history[0]
+        #expect(entry.type == .treadmill)
+        #expect(entry.start == sessionStart)
+        #expect(entry.end == clock)
+        #expect(entry.avgHR == 150)
+        #expect(entry.calories == 40)
+        #expect(entry.boundarySource == .manualConfirm)
+
+        // segments + transitions == elapsed.
+        let totalAccounted = history.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) }
+        #expect(abs(totalAccounted - clock.timeIntervalSince(sessionStart)) < 0.0001)
+    }
+
+    @Test("ending from .checkIn closes the pending station at the original tap time and records the wait as a transition")
+    func endFromCheckIn() async throws {
+        let template = makeTemplate(segmentCount: 4)
+        let driving = MockSegmentDriving()
+        var clock = Date(timeIntervalSince1970: 0)
+        let engine = makeEngine(template: template, driving: driving, clock: { clock })
+        let sessionStart = clock
+
+        try await engine.start(startingIndex: 0)
+        clock = clock.addingTimeInterval(600)
+        let tapTime = clock
+        try await engine.tapSegmentTile()
+
+        clock = clock.addingTimeInterval(45) // user hesitates on the check-in, then ends from Controls
+        try await engine.endWorkout()
+
+        #expect(engine.phase == .finished)
+        let history = engine.state.segmentHistory
+        #expect(history.count == 2) // the closed station + the check-in wait as a real transition
+        let station = history[0]
+        #expect(station.type == .treadmill)
+        #expect(station.start == sessionStart)
+        #expect(station.end == tapTime)
+        #expect(station.boundarySource == .manualConfirm)
+
+        let transition = history[1]
+        #expect(transition.type == .transition)
+        #expect(transition.start == tapTime)
+        #expect(transition.end == clock)
+        #expect(transition.boundarySource == .manualConfirm)
+
+        let totalAccounted = history.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) }
+        #expect(abs(totalAccounted - clock.timeIntervalSince(sessionStart)) < 0.0001)
+    }
+
+    @Test("ending after an instructor-added extra round still finishes, even though isFinal never fires again")
+    func endAfterExtraRound() async throws {
+        let template = makeTemplate(segmentCount: 2)
+        let driving = MockSegmentDriving()
+        var clock = Date(timeIntervalSince1970: 0)
+        let engine = makeEngine(template: template, driving: driving, clock: { clock })
+
+        try await engine.start(startingIndex: 0)
+        clock = clock.addingTimeInterval(600)
+        try await engine.tapSegmentTile()
+        try await engine.confirmNext() // 1 closed, not final yet
+
+        clock = clock.addingTimeInterval(600)
+        try await engine.tapSegmentTile()
+        guard case .checkIn(let summary) = engine.phase else { Issue.record("expected checkIn"); return }
+        #expect(summary.isFinal) // 2nd of 2 — this is the template's final check-in
+
+        try await engine.confirmDifferent(.ski) // instructor adds a round instead of finishing
+
+        clock = clock.addingTimeInterval(300)
+        try await engine.tapSegmentTile()
+        guard case .checkIn(let extraSummary) = engine.phase else { Issue.record("expected checkIn"); return }
+        #expect(extraSummary.isFinal == false) // confirmNext's "Finish Workout" path is unreachable now
+
+        clock = clock.addingTimeInterval(30)
+        try await engine.endWorkout() // Controls End is the only way to finish from here
+
+        #expect(engine.phase == .finished)
+        let realSegments = engine.state.segmentHistory.filter { $0.type != .transition }
+        #expect(realSegments.count == 3) // template's 2 stations + the extra ski round
+        #expect(realSegments.last?.type == .ski)
+        #expect(realSegments.last?.boundarySource == .manualConfirm)
+    }
+
+    @Test("ending twice is idempotent, not an error")
+    func endWorkoutIsIdempotent() async throws {
+        let template = makeTemplate(segmentCount: 2)
+        let driving = MockSegmentDriving()
+        var clock = Date(timeIntervalSince1970: 0)
+        let engine = makeEngine(template: template, driving: driving, clock: { clock })
+        try await engine.start(startingIndex: 0)
+        clock = clock.addingTimeInterval(60)
+        try await engine.endWorkout()
+        try await engine.endWorkout() // no throw, phase stays .finished
+        #expect(engine.phase == .finished)
+    }
+
     // MARK: - Persistence
 
     @Test("segmentHistory mutations persist state")

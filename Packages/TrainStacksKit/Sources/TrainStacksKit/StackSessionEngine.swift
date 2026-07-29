@@ -203,7 +203,7 @@ public final class StackSessionEngine {
     /// negative-class training signal), and resumes the same station as one
     /// continuous record once it truly closes.
     public func rejectStillOn() async throws {
-        guard case .checkIn = phase, let accumulator, let transitionStart = pendingTransitionStart else {
+        guard case .checkIn = phase, let accumulator, pendingTransitionStart != nil else {
             throw StackSessionEngineError.noPendingCheckIn
         }
         let rejectionTime = now()
@@ -216,6 +216,71 @@ public final class StackSessionEngine {
         phase = .running(accumulator.type)
         // `self.accumulator` keeps its original `start`/absorbed totals —
         // the bridging fragment above continues into it once it closes.
+    }
+
+    /// Controls-page "End Workout" (DESIGN/03 RC-2 — ending a workout is a
+    /// Controls-page decision; the check-in screen's own End/Pause row was
+    /// removed by RC-2). Lane 1's `WorkoutSessionController` owns tearing
+    /// down the `HKWorkoutSession` itself; this only closes out
+    /// `StackSessionEngine`'s own bookkeeping first so the caller can then
+    /// safely end the HK session without losing the in-flight station.
+    ///
+    /// Without this, ending from Controls mid-station (or mid-check-in)
+    /// left the open station out of `segmentHistory` entirely — a real gap,
+    /// since `segments + transitions == elapsed` is the model's own
+    /// invariant (`StackSessionState.segmentHistory`'s doc comment). This
+    /// is also the *only* way to finish once an instructor-added extra
+    /// round (RC-6) has pushed `segmentHistory.count` past
+    /// `template.segments.count - 1` — `isFinal` never fires again after
+    /// that, so `confirmNext`'s "Finish Workout" path is no longer reachable.
+    ///
+    /// `boundarySource` is stamped `.manualConfirm` in both branches below —
+    /// deliberately reused rather than adding a new enum case: the user did
+    /// explicitly end the workout, which is exactly what `.manualConfirm`
+    /// already means for a station's close ("user tapped Confirm/Next" is
+    /// this case's broader sense, not literally the check-in's Next button).
+    /// If Phase 2 later needs to distinguish "ended via Controls" from
+    /// "ended via a check-in confirm" in the training data, promote this to
+    /// its own case then — not speculatively now.
+    public func endWorkout(at end: Date? = nil) async throws {
+        switch phase {
+        case .running:
+            guard var accumulator else { throw StackSessionEngineError.noActiveStation }
+            let endTime = end ?? now()
+            let stats = try await driving.endCurrentActivity(at: endTime)
+            accumulator.absorb(fragmentStart: stats.start, fragmentEnd: endTime, avgHR: stats.avgHR, calories: stats.calories)
+            // No trailing transition interval — the station simply stops
+            // here, mid-station, at the user's own End tap.
+            state.segmentHistory.append(
+                CompletedSegment(
+                    type: accumulator.type,
+                    start: accumulator.start,
+                    end: endTime,
+                    avgHR: accumulator.avgHR,
+                    calories: accumulator.calories,
+                    boundarySource: .manualConfirm
+                )
+            )
+            persist(state)
+            self.accumulator = nil
+            phase = .finished
+
+        case .checkIn:
+            guard let accumulator, let transitionStart = pendingTransitionStart else {
+                throw StackSessionEngineError.noPendingCheckIn
+            }
+            // The pending station already closed at the original tap
+            // time (`transitionStart`); the check-in's own wait becomes a
+            // real (non-zero, unlike a rejection) transition ending now.
+            let endTime = end ?? now()
+            appendClosedStation(accumulator, transitionStart: transitionStart, transitionEnd: endTime, source: .manualConfirm)
+            self.accumulator = nil
+            pendingTransitionStart = nil
+            phase = .finished
+
+        case .finished:
+            return // Already finished — idempotent, not an error.
+        }
     }
 
     private func requireCheckIn() throws -> CheckInSummary {

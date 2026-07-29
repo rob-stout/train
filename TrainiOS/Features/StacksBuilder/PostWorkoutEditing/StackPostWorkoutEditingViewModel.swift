@@ -10,35 +10,55 @@ struct HRTracePoint: Equatable {
 
 /// Drives the post-workout boundary-drag editor (DESIGN/03 §4). Every
 /// boundary move is applied via `PostWorkoutBoundaryCorrection` (unit-tested
-/// in TrainStacksKit) and persisted as a `SegmentCorrection` immediately on
-/// release — no explicit "save" step, matching §4's "silently written on
-/// release" framing.
+/// in TrainStacksKit), then the corrected `StackSessionState` is written
+/// straight back to `StackSessionArchive` — Lane 4's persistence contract
+/// (`Documents/StackSessions/<workoutID>.json`, coordinator message
+/// 2026-07-28) — alongside the `SegmentCorrection` training-data record.
+/// No explicit "save" step, matching §4's "silently written on release"
+/// framing.
 @Observable
 @MainActor
 final class StackPostWorkoutEditingViewModel {
-    let sessionID: UUID
-    private(set) var history: [CompletedSegment]
+    /// The `HKWorkout` UUID this session corresponds to — both the
+    /// `StackSessionArchive` file key and `SegmentCorrection.sessionID`
+    /// (the same identifier serves both; `SegmentCorrection` doesn't need
+    /// a separate "which session" concept).
+    let workoutID: UUID
+    private var sessionState: StackSessionState
     let hrTrace: [HRTracePoint]
 
     private let store: StacksLocalStore
-    /// Lets the caller (Lane 4's workout-detail storage, not built in this
-    /// worktree) persist the corrected timeline alongside the correction
-    /// records this view model already writes via `StacksLocalStore`.
-    private let onHistoryChanged: (([CompletedSegment]) -> Void)?
+    private let documentsURL: URL
 
     init(
-        sessionID: UUID,
-        history: [CompletedSegment],
+        workoutID: UUID,
+        sessionState: StackSessionState,
         hrTrace: [HRTracePoint],
         store: StacksLocalStore,
-        onHistoryChanged: (([CompletedSegment]) -> Void)? = nil
+        documentsURL: URL
     ) {
-        self.sessionID = sessionID
-        self.history = history
+        self.workoutID = workoutID
+        self.sessionState = sessionState
         self.hrTrace = hrTrace
         self.store = store
-        self.onHistoryChanged = onHistoryChanged
+        self.documentsURL = documentsURL
     }
+
+    /// Loads directly from `StackSessionArchive` at
+    /// `Documents/StackSessions/<workoutID>.json` — the common call site
+    /// once Lane 1/4's WatchConnectivity receiver has written it there.
+    /// Returns `nil` if nothing has arrived for this workout yet.
+    convenience init?(
+        workoutID: UUID,
+        hrTrace: [HRTracePoint],
+        store: StacksLocalStore,
+        documentsURL: URL
+    ) {
+        guard let state = StackSessionArchive.load(workoutID: workoutID, documentsURL: documentsURL) else { return nil }
+        self.init(workoutID: workoutID, sessionState: state, hrTrace: hrTrace, store: store, documentsURL: documentsURL)
+    }
+
+    var history: [CompletedSegment] { sessionState.segmentHistory }
 
     /// Real-station rows only, for the boundary markers/table (transitions
     /// aren't independently draggable — moving the boundary between two
@@ -52,15 +72,17 @@ final class StackPostWorkoutEditingViewModel {
     /// `PostWorkoutBoundaryCorrection`'s contract.
     func moveBoundary(at index: Int, to newBoundary: Date) {
         do {
+            var updatedHistory = sessionState.segmentHistory
             let correction = try PostWorkoutBoundaryCorrection.apply(
-                to: &history,
+                to: &updatedHistory,
                 boundaryBetween: index,
                 newBoundary: newBoundary,
-                sessionID: sessionID,
+                sessionID: workoutID,
                 recompute: recomputeStats
             )
+            sessionState.segmentHistory = updatedHistory
             store.appendCorrection(correction)
-            onHistoryChanged?(history)
+            StackSessionArchive.save(sessionState, workoutID: workoutID, documentsURL: documentsURL)
         } catch {
             // Out-of-range/non-adjacent drags are simply ignored — the drag
             // gesture itself is expected to clamp before calling this, so
