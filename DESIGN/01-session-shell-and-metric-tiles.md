@@ -3,24 +3,23 @@
 **Surface:** `TrainWatch/Session`, `TrainWatch/Start`, `Packages/TrainMetricViews`
 **Consumes:** `MetricKind`, `MetricPage`, `ScreenLayout`, `LayoutAssignment` (PLAN §2);
 `LiveMetricsStore` / `MetricSource` protocol (PLAN Lane 1/2)
-**Status:** **REVISION APPLIED — R13/R14/R15, scoped to §2.4/§2.5** (author revision,
-2026-07-28, responding to the sr-designer sign-off pass of the same date). See
-`DESIGN/reviews/01-review.md` for the sign-off findings; §2.5a documents the numeric audit
-that motivated each fix and is retained as evidence, marked resolved. **R13** — canonical
-short-label column added to §2.4, exhaustive across all 24 `MetricKind`s, and the 6-slot
-rule corrected to reference it instead of deriving a label ad hoc. **R14** — 5-slot footer
-re-proportioned to a 35%/33%/32% row split (from ~40%/~35%/~25%), matching what the footer's
-own type ramp requires at the 40mm floor. **R15** — unit suppression extended to the 4-slot
-grid at 40/41mm only (42mm+ keeps the unit inline), with its own new cell rule and fit
-table. Also absorbed a `state.pressed` token (92% scale, 80ms) into §2.1d, reconciling
-`DESIGN/03` §2.2's local definition into a binding, per the coordinator's follow-up request.
-Everything outside §2.4/§2.5 was already signed off in the prior pass (R1–R12; token tables
-§2.1a–d/§2.2, haptic vocabulary §1.6, states §4, VoiceOver §6, Pool Swim §7) and is
-unaffected by this revision. **Re-verified 2026-07-28 (sr-designer, scoped to
-§2.1d/§2.4/§2.5/§2.5a/§8a): R13 and `state.pressed` pass; two numeric failures remain in
-§2.5 — R15's 42mm breakpoint and R14's 32% footer. See §8b and
-`DESIGN/reviews/01-review.md`'s final verdict. Lane 2: 4- and 5-slot recipes stay on hold;
-1/2/3/6-slot are clear.**
+**Status:** **F1/F2 APPLIED, scoped to §2.5** (author revision, 2026-07-28, responding to the
+sr-designer re-verification of the same date). See `DESIGN/reviews/01-review.md` for the
+re-verification findings; §2.5a documents the numeric audit trail and is retained as
+evidence, marked resolved. **R13** (short-label column, §2.4) and `state.pressed` (§2.1d)
+**passed re-verification as originally written.** **F1** — corrected R15's 4-slot
+breakpoint: suppression is now an **explicit case list (40/41/42/44mm)**, not a "42mm and
+above" threshold, since 42mm (77.5pt cell) and 44mm (76pt) both fail the ~81pt worst case
+the same as 40/41mm — 44mm is narrower than 42mm, so mm doesn't order by width; inline stays
+at 45/46/49mm, with a stated caveat that 45mm's ~2pt margin is pre-gutter and owed to the
+real-glyph audit before Lane 2 builds that branch. **F2** — corrected R14's 5-slot split
+from 35%/33%/32% to **32%/32%/36%**, equalizing the two identical peer rows at 63pt each and
+giving the footer 71pt (7pt clear of its ~64pt need, vs. the prior pass's ~1pt shortfall).
+Everything outside §2.5 was already signed off in prior passes (R1–R12, R13; token tables
+§2.1a–d/§2.2, haptic vocabulary §1.6 + `state.pressed`, states §4, VoiceOver §6, Pool Swim
+§7) and is unaffected by this revision. See §8a/§8b for the full log. **Pending
+sr-designer re-verification of F1/F2; Lane 2 should hold the 4- and 5-slot recipes until
+then — 1/2/3/6-slot are clear.**
 **Author:** Design track, Phase 1 Lane 1/2 spec (item 1 of 5, per PLAN §6 ordering)
 
 ---
@@ -600,63 +599,77 @@ Stacked thirds:              Hero + 2:
 ```
 ┌─────────┬─────────┐
 │ HEART RATE│ PACE     │
-│ 152 bpm    │ 8'42" /mi  │  ← type.metric.m (26pt) at 42mm+; type.metric.m
-├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤     at 0.85 floor + short label at 40/41mm — see rule
-│ DISTANCE  │ CALORIES  │
-│ 3.42 mi   │ 412 cal    │
+│ 152 bpm    │ 8'42" /mi  │  ← type.metric.m (26pt), inline unit, at
+├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤     45/46/49mm only; short label, no unit,
+│ DISTANCE  │ CALORIES  │     at 40/41/42/44mm — explicit case list,
+│ 3.42 mi   │ 412 cal    │     see rule (mm does not order by width)
 └─────────┴─────────┘
 ```
 Equal quadrants, hairline cross-divider, 8pt inset per cell.
 
-**4-slot cell rule — width-suppression at 40/41mm (new — R15).** A 4-slot cell has the same
-2-column, ~65pt content width as a 6-slot cell at the 40mm floor (4 slots buys the grid
-*height*, not width, over 6). Measured against real cases:
+**4-slot cell rule — width-suppression by explicit case list (revised — R15/F1).** A 4-slot
+cell is 2-column, so its content width tracks the 5–6-slot cells' method exactly
+(`canvas width / 2 − 2 × space.sm`), computed per case rather than assumed to increase
+monotonically with the mm label:
 
-| Value (with inline unit) | Est. width @ 26pt | @ 0.85 scale floor (22.1pt, §2.5's ramp-step table) | 65pt cell (40/41mm) |
+| Watch case | Cell content width | `8'42"` + `/mi` inline (~81pt @ 26pt) | Group |
 |---|---|---|---|
-| `152` + `bpm` | ~70pt | ~64pt | fits *only* at the scale floor |
-| `3.42` + `mi` | ~69pt | ~61pt | fits *only* at the scale floor |
-| `8'42"` + `/mi` | ~81pt | ~72pt | **fails even at the scale floor** |
+| 40mm | 65pt | fails | **suppress** |
+| 41mm | 72pt | fails | **suppress** |
+| 42mm | 77.5pt | fails | **suppress** |
+| 44mm | 76pt | fails | **suppress** |
+| 45mm | 83pt | clears, ~2pt margin | **inline** *(see caveat below)* |
+| 46mm | 88pt | clears | **inline** |
+| 49mm (Ultra 1/2) | 86.5pt | clears | **inline** |
+| 49mm (Ultra 3) | 89.5pt | clears | **inline** |
 
-"Fits only at the scale floor" is itself a failure by this document's own §2.5/R6 reasoning:
-a grid whose numerals render at different sizes for non-semantic reasons (some cells hit
-their floor, others don't) reads as broken, not adaptive. **Rule:**
-1. At **40mm and 41mm only**, 4-slot cells suppress the unit into the label using the same
-   canonical short-label column §2.4 defines for 5–6-slot cells (`PACE /MI`, `HR BPM`,
-   `DIST MI`, `CAL`) — numeral renders alone, at the un-suppressed `type.metric.m` (26pt)
-   size, no scale-floor compromise needed once the unit's width is off the numeral's line.
-2. At **42mm and above**, the unit stays inline as originally specified (`8'42" /mi`) — the
-   extra ~25pt of cell width at 42mm clears every case in the table above with room to
-   spare, so suppressing there would cost information for no legibility gain.
-3. This means the phone editor's per-watch-size preview (§2.5 device matrix, review ruling
-   Q2) now shows a genuinely different 4-slot tile at 40/41mm vs. 42mm+ — this is correct,
-   not a bug, and is exactly the kind of consequence that preview exists to surface before
-   the user commits to a layout.
+**Rule, stated as an explicit case list, never as an "Xmm and above" threshold:**
+1. **Suppress the unit into the label (§2.4's canonical short-label column) at exactly
+   40mm, 41mm, 42mm, and 44mm.** *Corrected — R15's original rule drew the line at "42mm
+   and above," which fails its own fit table: 42mm (77.5pt) and 44mm (76pt) both fall short
+   of the ~81pt worst case, same as 40/41mm. **44mm (184pt) is narrower than 42mm
+   (187pt)** — case size does not order by canvas width, so this rule is deliberately a
+   list of the four cases that measure short, not a threshold expressed in millimetres.*
+2. **Keep the unit inline at exactly 45mm, 46mm, and both 49mm (Ultra) cases** — all four
+   clear the ~81pt worst case.
+3. **Caveat owed on 45mm specifically:** the clearance there is only ~2pt (83pt cell vs.
+   ~81pt content), and §2.5a's stated measurement method subtracts the tile inset
+   (`2 × space.sm`) but not the inter-cell gutter (`space.md`, ~6pt at 45mm+, §2.1b) — so
+   the true margin may already be negative. This must be settled by the real-glyph-metrics
+   re-audit §2.5a already owes **before Lane 2 builds the inline-unit branch at 45mm.** If
+   the audit doesn't hold, suppression becomes universal across the 4-slot grid and this
+   rule collapses to a single case — a simpler spec, not a worse one, and Lane 2 should treat
+   that as the safe default until the audit confirms otherwise.
+4. This means the phone editor's per-watch-size preview (§2.5 device matrix, review ruling
+   Q2) shows a genuinely different 4-slot tile at 40/41/42/44mm vs. 45/46/49mm — correct,
+   not a bug, and exactly the consequence that preview exists to surface before the user
+   commits to a layout.
 
 **5 slots — 2×2 grid + wide footer row** (`medium grid`, default) — the 5th slot always
 gets the full-width row (bottom), reserved for the metric that most benefits from width:
 splits, pacer, or liveStrain typically go here.
 ```
 ┌─────────┬─────────┐
-│ HEART RATE│ PACE     │  ← type.metric.s, top 2 cells (35% height)
+│ HEART RATE│ PACE     │  ← type.metric.s, top 2 cells (32% height)
 ├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤
-│ DISTANCE  │ CADENCE   │  ← type.metric.s, mid 2 cells (33% height)
-├╌╌╌╌╌╌╌╌╌┴╌╌╌╌╌╌╌╌╌┤
-│ LIVE STRAIN  11.4      │  ← full-width footer row (32% height);
-└────────────────────┘     anatomy B (gauges) prohibited here, so this
+│ DISTANCE  │ CADENCE   │  ← type.metric.s, mid 2 cells (32% height,
+├╌╌╌╌╌╌╌╌╌┴╌╌╌╌╌╌╌╌╌┤     equal to the row above — same content,
+│ LIVE STRAIN  11.4      │  same ramp step, same share)
+└────────────────────┘  ← full-width footer row (36% height);
+                            anatomy B (gauges) prohibited here, so this
                             row is numeral-only. Anatomy C (splits/segments)
                             IS allowed here — it is the one place at 5–6
                             slots that it is. Type size: see rule below.
 ```
 
-**5-slot cell rule (applied post-review — R6, revised — R14; audit finishes what the
+**5-slot cell rule (applied post-review — R6, revised — R14/F2; audit finishes what the
 6-slot rule started).** The original draft put `type.metric.m` (26pt) in the top-four
 cells — *wider* than the 4-slot grid's own cells at the same type size, which cannot be
 correct since a 5-slot page has strictly less width per cell than a 4-slot one. Measured at
 the **40mm floor** (§2.5's device matrix, R5), the top-four cells have less content width
 than a 6-slot cell has at 45mm. The 5-slot grid therefore follows the **same rule as
-6-slot** for its top four cells, and — new at R14 — the footer row's *height* is
-re-proportioned to match what its own type ramp actually needs:
+6-slot** for its top four cells, and — new at R14, corrected at F2 — the footer row's
+*height* is re-proportioned to match what its own type ramp actually needs:
 1. Top-four cells render at `type.metric.s` (21pt), unit suppressed into the label using
    §2.4's canonical short-label column (`PACE /MI`), exactly as §2.5's 6-slot rule
    specifies.
@@ -667,14 +680,23 @@ re-proportioned to match what its own type ramp actually needs:
    is numeral + band-word label only, no bar.
 3. Anatomy C (splits/segments as the wide row) keeps its own internal layout per §2.4 —
    this rule only governs anatomy A/B numeral sizing.
-4. **Row heights: 35% / 33% / 32%** (top two / mid two / footer), replacing the original
-   ~40%/~35%/~25% split. At the 197pt canvas height (40mm), the original ~25% footer was
-   ~49pt against a ~64pt requirement (`type.metric.m` line ~31pt + `type.label.s` line ~13pt
-   + 4pt gap + 2×`space.sm` inset ≈ 16pt) — a ~15pt shortfall — while the top-four cells,
-   at ~40%/~35% (79pt/69pt), needed only ~58pt combined and were carrying ~21pt of unused
-   slack. 35%/33%/32% (69pt/65pt/63pt at 40mm) gives the footer the room its own ramp step
-   requires and costs the top cells nothing they were using. These percentages are the
-   canonical split at every size — they hold at the 40mm floor and scale up cleanly.
+4. **Row heights: 32% / 32% / 36%** (top two / mid two / footer) — *corrected at F2; R14's
+   first pass used 35%/33%/32%, which was still short.* At the 197pt canvas height (40mm),
+   the original ~25% footer was ~49pt against a ~64pt requirement (`type.metric.m` line
+   ~31pt + `type.label.s` line ~13pt + 4pt gap + 2×`space.sm` inset ≈ 16pt) — a ~15pt
+   shortfall. R14's 35%/33%/32% pass closed 14 of those 15pt (32% × 197 = 63.0pt, still ~1pt
+   under the ~64pt need, before subtracting the two hairline dividers the rest of §2.5
+   already treats as coming out of row height) — and separately allocated the two identical
+   top-and-mid rows an unexplained 69pt vs. 65pt for the same content at the same ramp step,
+   which reads as a mistake in the grid's rhythm rather than a deliberate choice. **32% / 32%
+   / 36%** fixes both: the two peer rows are now **equal** at 63pt each (5pt above their
+   ~58pt combined need, split evenly, since they carry identical content), and the footer
+   gets 36% = **71pt**, 7pt clear of its ~64pt requirement — headroom that specifically
+   covers the divider subtraction R14 didn't account for. The larger ramp step earns the
+   larger share, which is the right idea a flat three-way split obscures. These percentages
+   are the canonical split at every size, including the Ultra ceiling (251/257pt): they
+   scale to a 90pt/92.5pt footer with no stretching, since content is vertically centred in
+   its row and type size tracks Dynamic Type, not device size.
 
 **6 slots — 3×2 grid** (`medium grid`) — the densest layout; editor should show a
 "this may be hard to read while moving" inline warning (see 01a note below) when a user
@@ -747,14 +769,19 @@ editor (Lane 4 T4.2) must show this reflow in its own live preview** when previe
 accessibility text size, so a user who builds a 6-slot page understands the consequence
 before they rely on it mid-workout.
 
-### 2.5a Sign-off finding — the R6 fit audit is incomplete at the 40mm floor *(new — R13/R14/R15, sr-designer sign-off pass 2026-07-28; RESOLVED below, author revision 2026-07-28)*
+### 2.5a Sign-off finding — the R6 fit audit is incomplete at the 40mm floor *(new — R13/R14/R15, sr-designer sign-off pass 2026-07-28; first-pass resolution 2026-07-28; F1/F2-corrected 2026-07-28)*
 
-**Resolution status: R13, R14, R15 all landed** — R13 in §2.4's new short-label column
-(and the 6-slot rule's item 1, corrected to reference it), R14 in the 5-slot diagram/rule's
-new 35%/33%/32% split, R15 in a new "4-slot cell rule" following the 4-slot diagram. This
-section is kept in full as the numeric evidence the resolutions above are answering — it is
-the show-your-work record, not a live TODO list; treat the operative rules as living in
-§2.4/§2.5 proper, this section as the audit that justified them.
+**Resolution status: R13 landed clean; R14 and R15 needed a second pass (F1/F2) after
+re-verification caught arithmetic errors in the first.** R13 landed in §2.4's new
+short-label column (and the 6-slot rule's item 1, corrected to reference it) and passed
+re-verification unchanged. R14's first-pass 35%/33%/32% split was itself ~1pt short of its
+own stated requirement and left two peer rows unequally sized for no reason; **F2**
+corrected it to **32%/32%/36%**. R15's first-pass "42mm and above" breakpoint failed its
+own fit table at 42mm and 44mm; **F1** corrected it to an explicit case list
+(40/41/42/44mm suppress; 45/46/49mm inline). This section is kept in full as the
+numeric-evidence trail — it is the show-your-work record, not a live TODO list; treat the
+operative rules as living in §2.4/§2.5 proper, this section as the audit (now two passes of
+it) that justified them.
 
 **This was the one section of this document that was not signed off.** R5 lowered the
 binding width floor from 176pt (41mm) to **162pt (40mm)** — an 8% cut — and R6's fit audit
@@ -804,7 +831,11 @@ slack. **Required resolution:** re-proportion the 5-slot page so the footer gets
 its own type ramp requires — ~35% / ~33% / ~32% at the floor is sufficient and costs the top
 cells nothing they were using. State the split as percentages that hold at 40mm, then let
 them scale.
-**RESOLVED — see the 5-slot diagram and rule's item 4, above:** 35%/33%/32% adopted verbatim.
+**First-pass RESOLVED, then corrected — see the 5-slot diagram and rule's item 4, above.**
+The 35%/33%/32% split adopted here closed only 14 of the ~15pt shortfall (32% × 197 =
+63.0pt against the ~64pt need, before dividers) and gave the two identical peer rows
+unequal shares (69pt vs. 65pt) for no reason. **F2 (re-verification, 2026-07-28) corrected
+it to 32%/32%/36%** — peer rows equal at 63pt each, footer at 71pt with 7pt of margin.
 
 **R15 — the 4-slot grid was never re-audited at 162pt and fails for `pace`.** A 4-slot cell
 has the same 65pt of content width as a 6-slot cell at 40mm (both are 2-column; the 4-slot
@@ -824,7 +855,13 @@ same mechanism, the same short labels R13 introduces, and one more breakpoint �
 idea. Note the consequence for `DESIGN/02`: the phone editor's per-watch-size preview
 (§2.5 device matrix, review ruling Q2) will now show a 40mm owner a visibly different 4-slot
 tile than a 45mm owner, which is correct and is exactly what that preview exists to reveal.
-**RESOLVED — see the new "4-slot cell rule" following the 4-slot diagram, above.**
+**First-pass RESOLVED, then corrected — see the "4-slot cell rule" following the 4-slot
+diagram, above.** The "42mm and above" threshold adopted here was itself wrong: at 77.5pt
+and 76pt of cell content width, 42mm and 44mm both fail the same ~81pt worst case as
+40/41mm — the "extra ~25pt at 42mm" this paragraph claimed was actually ~12.5pt by this
+section's own measurement method. **F1 (re-verification, 2026-07-28) corrected the group to
+an explicit case list** (suppress at 40/41/42/44mm; inline at 45/46/49mm), since 44mm
+(184pt) is narrower than 42mm (187pt) and mm labels don't order by canvas width.
 
 ---
 
@@ -1256,10 +1293,10 @@ were specified in **§2.5a** and are now resolved in this revision:
 
 | # | What | Landed at |
 |---|---|---|
-| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.4 "Short label" column (exhaustive, all 24 kinds); §2.5's 6-slot rule item 1 corrected to reference it; §2.5a marked resolved |
-| R14 | Re-proportion the 5-slot page — the ~25% footer is ~15pt shorter than its own type ramp needs at 40mm, while the top cells carry ~21pt of slack | §2.5 5-slot diagram + rule item 4 — new 35%/33%/32% split; §2.5a marked resolved |
-| R15 | Extend unit suppression to the **4-slot** grid at 40/41mm — never re-audited after R5 lowered the floor 176→162pt; `8'42" /mi` fails even at the 0.85 scale floor | §2.5 new "4-slot cell rule" (40/41mm suppress, 42mm+ inline unit); §2.5a marked resolved |
-| — | `state.pressed` token (92% scale, 80ms) — absorbed per coordinator follow-up so `DESIGN/03` §2.2's local definition becomes a binding to this spec instead of an independent one | §2.1d (extended) |
+| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.4 "Short label" column (exhaustive, all 24 kinds); §2.5's 6-slot rule item 1 corrected to reference it; §2.5a marked resolved. **Passed re-verification (§8b) unchanged.** |
+| R14 | Re-proportion the 5-slot page — the ~25% footer is ~15pt shorter than its own type ramp needs at 40mm, while the top cells carry ~21pt of slack | §2.5 5-slot diagram + rule item 4. First-pass 35%/33%/32% split still ~1pt short + unequal peer rows — **corrected to 32%/32%/36% at re-verification (F2, §8c)**; §2.5a marked resolved |
+| R15 | Extend unit suppression to the **4-slot** grid — never re-audited after R5 lowered the floor 176→162pt; `8'42" /mi` fails even at the 0.85 scale floor | §2.5 new "4-slot cell rule". First-pass "42mm and above" threshold failed at 42mm/44mm — **corrected to an explicit case list, 40/41/42/44mm suppress / 45/46/49mm inline, at re-verification (F1, §8c)**; §2.5a marked resolved |
+| — | `state.pressed` token (92% scale, 80ms) — absorbed per coordinator follow-up so `DESIGN/03` §2.2's local definition becomes a binding to this spec instead of an independent one | §2.1d (extended); binding note corrected at re-verification, §8b item 8 |
 
 **Fixed directly at sign-off (trivial, no author action):**
 1. §1.6 — `Pause` row marked "(shared with 03)". The prose said two rows were shared and
@@ -1310,3 +1347,23 @@ R14's footer percentage. R13 passes.**
 R15's 42mm breakpoint (fails its own fit table at 42mm and 44mm, and mm ordering ≠ width
 ordering) and R14's 32% footer (63pt against its own stated 64pt requirement, before
 dividers; and the two peer cell rows are allocated unequal heights, 69 vs 65pt).
+**Both closed below, §8c.**
+
+### 8c. F1/F2 — author fix, 2026-07-28
+
+Applied exactly as directed by the coordinator, scoped to §2.5 only:
+- **F1** — R15's 4-slot rule rewritten as an explicit case list rather than an mm
+  threshold: **suppress at 40/41/42/44mm** (cell widths 65/72/77.5/76pt, all below the
+  ~81pt worst case), **inline at 45/46/49mm** (83/88/86.5–89.5pt, all above it). Added the
+  owed caveat that 45mm's ~2pt margin excludes the inter-cell gutter and is provisional on
+  the real-glyph re-audit §2.5a already owes; if that audit doesn't hold, suppression
+  becomes universal for the 4-slot grid. Landed in §2.5's "4-slot cell rule" and its
+  diagram; §2.5a's R15 paragraph annotated to show the correction, not silently replaced.
+- **F2** — R14's 5-slot split changed from 35%/33%/32% to **32%/32%/36%**: peer rows equal
+  at 63pt each (was 69/65pt, an unexplained asymmetry), footer at 71pt (was 63pt against a
+  ~64pt need — a ~1pt shortfall before dividers; now 7pt clear). Landed in §2.5's 5-slot
+  diagram and rule item 4; §2.5a's R14 paragraph annotated the same way.
+- §8a's R14/R15 rows and the document header updated to reflect the corrected numbers and
+  point here.
+- Scope held to §2.5 exactly as directed — §2.1d (`state.pressed`), §2.4 (short-label
+  column), and everything outside §2.5 are untouched by this pass.
