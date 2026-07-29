@@ -20,6 +20,10 @@ public enum SegmentBoundarySource: String, Codable, Hashable, Sendable {
     /// Reserved for Phase 2: boundary placed automatically and the user
     /// explicitly confirmed the suggested check-in.
     case autoConfirmed = "autoConfirmed"
+    /// Boundary moved during post-workout editing on the phone (T5.4).
+    /// Distinct from live sources: these edits are the highest-trust ground
+    /// truth for Phase 2, but must not be confused with in-the-moment labels.
+    case postWorkoutCorrection = "postWorkoutCorrection"
 }
 
 /// One closed interval in a Stacks session timeline: either a real station

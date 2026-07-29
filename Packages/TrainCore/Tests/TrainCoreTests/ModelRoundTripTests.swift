@@ -84,7 +84,7 @@ struct ModelRoundTripTests {
     }
 
     @Test func segmentBoundarySourceRoundTrips() throws {
-        for source: SegmentBoundarySource in [.manualConfirm, .manualDifferent, .rejected, .autoAccepted, .autoConfirmed] {
+        for source: SegmentBoundarySource in [.manualConfirm, .manualDifferent, .rejected, .autoAccepted, .autoConfirmed, .postWorkoutCorrection] {
             let decoded = try roundTrip(source)
             #expect(decoded == source)
         }
@@ -95,6 +95,7 @@ struct ModelRoundTripTests {
         #expect(SegmentBoundarySource.rejected.rawValue == "rejected")
         #expect(SegmentBoundarySource.autoAccepted.rawValue == "autoAccepted")
         #expect(SegmentBoundarySource.autoConfirmed.rawValue == "autoConfirmed")
+        #expect(SegmentBoundarySource.postWorkoutCorrection.rawValue == "postWorkoutCorrection")
     }
 
     @Test func timingPriorsDerivation() {

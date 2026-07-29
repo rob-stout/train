@@ -17,3 +17,4 @@ Packages/*/.swiftpm/
 
 # macOS
 .DS_Store
+.claude/worktrees/
