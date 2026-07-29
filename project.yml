@@ -30,6 +30,8 @@ packages:
     path: Packages/TrainMetricViews
   TrainWorkoutEngine:
     path: Packages/TrainWorkoutEngine
+  TrainStacksKit:
+    path: Packages/TrainStacksKit
 
 targets:
   Train:
@@ -42,6 +44,7 @@ targets:
       - package: TrainCore
       - package: TrainAlgorithms
       - package: TrainMetricViews
+      - package: TrainStacksKit
       - target: TrainWatch
     info:
       path: TrainiOS/Info.plist
@@ -96,6 +99,7 @@ targets:
       - package: TrainAlgorithms
       - package: TrainMetricViews
       - package: TrainWorkoutEngine
+      - package: TrainStacksKit
       # The complications widget extension embeds in the WATCH app's PlugIns;
       # declaring it on the iOS target ships a watchOS appex inside the
       # iPhone bundle, which App Store validation rejects (90508/90092).
