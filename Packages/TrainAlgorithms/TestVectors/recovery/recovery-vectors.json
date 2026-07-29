@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden vectors for Recovery.score(...) -- docs/algorithm-spec.md section 5.",
+  "cases": [
+    {
+      "id": "nominal-good-night",
+      "description": "All 4 inputs present, all baselines settled; lnRMSSD/RHR/sleep above baseline, resp. rate close to baseline -- expect green.",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": 14.0,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 86.87555305614764,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "missing-respiratory-rate",
+      "description": "Respiratory rate never recorded (no baseline at all) -- weight reweighted across the remaining 3 inputs, confidence reduced by the dropped weight.",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": null,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": null,
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 89.09031788043869,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 0.9
+      }
+    },
+    {
+      "id": "cold-start-day-one",
+      "description": "Day 1: every baseline is the single just-recorded value (sd undefined -> 0), so every z-score is 0 -- percent lands exactly at the logistic midpoint (50), band yellow, confidence at the day-1 floor.",
+      "sample": {
+        "lnRMSSD": 3.1,
+        "rhr": 55.0,
+        "respiratoryRate": 14.0,
+        "sleepPerformance": 85.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "respiratoryRate": {
+          "mean": 14.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        }
+      },
+      "expected": {
+        "percent": 50.0,
+        "band": "yellow",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 0.20000000000000004
+      }
+    },
+    {
+      "id": "nothing-recorded",
+      "description": "Zero inputs and zero baselines -- neutral 50%/yellow/zero-confidence result, never crashes (PLAN missing-data property).",
+      "sample": {
+        "lnRMSSD": null,
+        "rhr": null,
+        "respiratoryRate": null,
+        "sleepPerformance": null
+      },
+      "baselines": {
+        "lnRMSSD": null,
+        "rhr": null,
+        "respiratoryRate": null,
+        "sleepPerformance": null
+      },
+      "expected": {
+        "percent": 50.0,
+        "band": "yellow",
+        "inputsUsed": [],
+        "confidence": 0.0
+      }
+    },
+    {
+      "id": "strongly-compromised-night",
+      "description": "lnRMSSD well below baseline, RHR well above, resp. rate far off, sleep performance poor -- expect red.",
+      "sample": {
+        "lnRMSSD": 2.7,
+        "rhr": 64.0,
+        "respiratoryRate": 17.5,
+        "sleepPerformance": 55.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 0.6336953684529977,
+        "band": "red",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "strongly-recovered-night",
+      "description": "lnRMSSD well above baseline, RHR well below, resp. rate at baseline, sleep performance excellent -- expect solidly green.",
+      "sample": {
+        "lnRMSSD": 3.55,
+        "rhr": 48.0,
+        "respiratoryRate": 14.1,
+        "sleepPerformance": 98.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 98.5225968306727,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "sdnn-fallback-confidence-discount",
+      "description": "Identical inputs to nominal-good-night but the HRV value came from a platform SDNN sample: the score is unchanged (full blend weight retained) and only confidence drops, by the 0.75 factor on lnRMSSD's maturity -- spec 5.5, decision 9.5.",
+      "hrvSource": "sdnnFallback",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": 14.0,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 86.87555305614764,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 0.8625
+      }
+    },
+    {
+      "id": "respiratory-rate-inside-dead-band-is-neutral",
+      "description": "Respiratory rate 0.4 SD ABOVE baseline -- inside the +-0.5 SD smallest-worthwhile-change dead band, so it contributes exactly 0 to zBlend and the percent is identical to nominal-good-night (whose reading sits 0.25 SD below baseline, equally neutral). A typical night's respiratory rate therefore neither helps nor hurts, which is what keeps 'at baseline maps to 50%' true in expectation. Spec 5.1, decision 9.1.",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": 14.52,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 86.87555305614764,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "respiratory-rate-elevated-beyond-dead-band",
+      "description": "Respiratory rate 3 SD above baseline (illness signal): penalised by -(3.0 - 0.5) = -2.5 at weight 0.10. A rate 3 SD BELOW baseline would contribute 0 -- elevation is the physiological signal, low respiratory rate is not a recovery deficit. Spec 5.1.",
+      "sample": {
+        "lnRMSSD": 3.1,
+        "rhr": 55.0,
+        "respiratoryRate": 16.6,
+        "sleepPerformance": 85.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 42.55574831883409,
+        "band": "yellow",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    }
+  ]
+}

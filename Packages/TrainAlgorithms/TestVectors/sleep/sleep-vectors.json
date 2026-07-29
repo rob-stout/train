@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden vectors for Sleep.night(...) and Sleep.bedtime(...) -- docs/algorithm-spec.md section 7.",
+  "cases": [
+    {
+      "id": "cold-start-debt-sequence",
+      "description": "3-night sequence during cold start (historyNightCount always < 5, so baseline is always the 480min reference) -- debt compounds night to night. Matches spec 8.4 worked table exactly.",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 420,
+            "baselineMeanMinutes": null,
+            "historyNightCount": 0,
+            "yesterdayStrain": null,
+            "carriedDebtMinutes": 0
+          },
+          "expected": {
+            "needMinutes": 480.0,
+            "performancePercent": 87.5,
+            "newDebtMinutes": 60.0
+          }
+        },
+        {
+          "input": {
+            "actualMinutes": 400,
+            "baselineMeanMinutes": null,
+            "historyNightCount": 1,
+            "yesterdayStrain": 14,
+            "carriedDebtMinutes": 60.0
+          },
+          "expected": {
+            "needMinutes": 523.8,
+            "performancePercent": 76.36502481863307,
+            "newDebtMinutes": 163.99999999999994
+          }
+        },
+        {
+          "input": {
+            "actualMinutes": 520,
+            "baselineMeanMinutes": null,
+            "historyNightCount": 2,
+            "yesterdayStrain": 4,
+            "carriedDebtMinutes": 163.99999999999994
+          },
+          "expected": {
+            "needMinutes": 509.7,
+            "performancePercent": 102.02079654698844,
+            "newDebtMinutes": 134.29999999999995
+          }
+        }
+      ]
+    },
+    {
+      "id": "settled-baseline-no-adjustment",
+      "description": "5+ nights of history (settled baseline 452min used instead of the 480 cold-start reference), strain below the adjustment threshold, zero carried debt -- need equals baselineMean exactly, no strain/debt adjustment.",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 460,
+            "baselineMeanMinutes": 452.0,
+            "historyNightCount": 14,
+            "yesterdayStrain": 6,
+            "carriedDebtMinutes": 0
+          },
+          "expected": {
+            "needMinutes": 452.0,
+            "performancePercent": 101.76991150442478,
+            "newDebtMinutes": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "max-strain-adjustment-cap",
+      "description": "Yesterday's strain at the 0-21 cap (21) -- strain adjustment clamps at its maximum (11 points above threshold x 6min = +66min).",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 480,
+            "baselineMeanMinutes": 480.0,
+            "historyNightCount": 20,
+            "yesterdayStrain": 21,
+            "carriedDebtMinutes": 0
+          },
+          "expected": {
+            "needMinutes": 546.0,
+            "performancePercent": 87.91208791208791,
+            "newDebtMinutes": 66.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "need-clamped-at-ceiling",
+      "description": "High baseline (560) + near-max strain adjustment + a large carried debt push the raw sum well past 600min -- need clamps at the 600min (10h) ceiling (spec 7.4).",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 550,
+            "baselineMeanMinutes": 560.0,
+            "historyNightCount": 10,
+            "yesterdayStrain": 18,
+            "carriedDebtMinutes": 250
+          },
+          "expected": {
+            "needMinutes": 600.0,
+            "performancePercent": 91.66666666666666,
+            "newDebtMinutes": 270.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "debt-ledger-cap",
+      "description": "A very large shortfall on top of already-high carried debt (290) would exceed the 300min debt cap -- newDebtMinutes clamps at 300 (spec 7.6).",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 300,
+            "baselineMeanMinutes": 480.0,
+            "historyNightCount": 10,
+            "yesterdayStrain": 0,
+            "carriedDebtMinutes": 290
+          },
+          "expected": {
+            "needMinutes": 509.7,
+            "performancePercent": 58.85815185403178,
+            "newDebtMinutes": 300.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "performance-cap-oversleep",
+      "description": "700 minutes actual against a 480min need (>100% surplus) -- performance caps at 150% (spec 7.5), not left uncapped.",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": 700,
+            "baselineMeanMinutes": 480.0,
+            "historyNightCount": 10,
+            "yesterdayStrain": 0,
+            "carriedDebtMinutes": 0
+          },
+          "expected": {
+            "needMinutes": 480.0,
+            "performancePercent": 145.83333333333331,
+            "newDebtMinutes": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "need-only-actual-unknown",
+      "description": "actualMinutes is nil (computing tonight's need/bedtime target in advance) -- need is still computed, performancePercent and newDebtMinutes are both nil.",
+      "nights": [
+        {
+          "input": {
+            "actualMinutes": null,
+            "baselineMeanMinutes": 470.0,
+            "historyNightCount": 8,
+            "yesterdayStrain": 12,
+            "carriedDebtMinutes": 20
+          },
+          "expected": {
+            "needMinutes": 488.6,
+            "performancePercent": null,
+            "newDebtMinutes": null
+          }
+        }
+      ]
+    }
+  ],
+  "bedtimeCases": [
+    {
+      "id": "bedtime-round-number",
+      "description": "Wake at 06:30, need 480min (8h) -- bedtime = wake - need - 15min onset latency (8h15m total), rounded to nearest 5min. 06:30 minus 8h15m crosses midnight to the previous day.",
+      "wakeTimeISO": "2026-01-02T06:30:00Z",
+      "needMinutes": 480.0,
+      "expectedBedtimeISO": "2026-01-01T22:15:00Z"
+    },
+    {
+      "id": "bedtime-rounds-to-nearest-5",
+      "description": "Wake at 06:47, need 507min -- raw bedtime falls on a non-5-minute boundary and rounds to the nearest 5.",
+      "wakeTimeISO": "2026-01-02T06:47:00Z",
+      "needMinutes": 507.0,
+      "expectedBedtimeISO": "2026-01-01T22:05:00Z"
+    }
+  ]
+}

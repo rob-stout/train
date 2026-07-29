@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden vectors for Baselines.compute(...) -- docs/algorithm-spec.md section 4.",
+  "cases": [
+    {
+      "id": "lnrmssd-settled-exact-threshold",
+      "description": "5 lnRMSSD samples within the 14d window on day 5 -- sampleCount hits minimumSettledSampleCount (5) exactly.",
+      "metric": "lnRMSSD",
+      "windowDays": 14,
+      "minimumSettledSampleCount": 5,
+      "historyDates": [
+        "2026-01-01",
+        "2026-01-02",
+        "2026-01-03",
+        "2026-01-04",
+        "2026-01-05"
+      ],
+      "historyValues": [
+        3.1,
+        3.15,
+        3.05,
+        3.2,
+        3.12
+      ],
+      "asOfDate": "2026-01-05",
+      "expected": {
+        "metric": "lnRMSSD",
+        "mean": 3.124,
+        "sd": 0.05594640292279755,
+        "windowDays": 14,
+        "sampleCount": 5
+      }
+    },
+    {
+      "id": "cold-start-single-sample",
+      "description": "Day 1 of tracking: exactly one sample -- mean equals that value, sd is 0 (n-1 undefined), sampleCount 1 (provisional).",
+      "metric": "lnRMSSD",
+      "windowDays": 14,
+      "minimumSettledSampleCount": 5,
+      "historyDates": [
+        "2026-01-01"
+      ],
+      "historyValues": [
+        3.1
+      ],
+      "asOfDate": "2026-01-01",
+      "expected": {
+        "metric": "lnRMSSD",
+        "mean": 3.1,
+        "sd": 0.0,
+        "windowDays": 14,
+        "sampleCount": 1
+      }
+    },
+    {
+      "id": "no-samples-in-window",
+      "description": "History exists but entirely outside the trailing window -- baseline is nil (distinct from a low-sampleCount provisional baseline).",
+      "metric": "rhr",
+      "windowDays": 30,
+      "minimumSettledSampleCount": 5,
+      "historyDates": [
+        "2025-11-02"
+      ],
+      "historyValues": [
+        58.0
+      ],
+      "asOfDate": "2026-01-01",
+      "expected": null
+    },
+    {
+      "id": "window-boundary-half-open",
+      "description": "Half-open trailing window (windowStart, asOfDate]: a 14d window ending 2026-01-31 covers 2026-01-18..2026-01-31 inclusive -- exactly 14 days. The sample sitting exactly windowDays before asOfDate (2026-01-17) is the 15th day back and is EXCLUDED; 2026-01-18 is included (spec 4.2).",
+      "metric": "lnRMSSD",
+      "windowDays": 14,
+      "minimumSettledSampleCount": 5,
+      "historyDates": [
+        "2026-01-16",
+        "2026-01-17",
+        "2026-01-18",
+        "2026-01-31"
+      ],
+      "historyValues": [
+        999.0,
+        998.0,
+        3.0,
+        3.4
+      ],
+      "asOfDate": "2026-01-31",
+      "expected": {
+        "metric": "lnRMSSD",
+        "mean": 3.2,
+        "sd": 0.28284271247461895,
+        "windowDays": 14,
+        "sampleCount": 2
+      }
+    },
+    {
+      "id": "rhr-settled-30d",
+      "description": "10 RHR samples spread across a 30d window -- well past the settled threshold, realistic mean/sd.",
+      "metric": "rhr",
+      "windowDays": 30,
+      "minimumSettledSampleCount": 5,
+      "historyDates": [
+        "2026-01-01",
+        "2026-01-04",
+        "2026-01-07",
+        "2026-01-10",
+        "2026-01-13",
+        "2026-01-16",
+        "2026-01-19",
+        "2026-01-22",
+        "2026-01-25",
+        "2026-01-28"
+      ],
+      "historyValues": [
+        54.0,
+        55.0,
+        53.0,
+        56.0,
+        54.5,
+        55.5,
+        53.5,
+        54.0,
+        55.0,
+        54.5
+      ],
+      "asOfDate": "2026-01-28",
+      "expected": {
+        "metric": "rhr",
+        "mean": 54.5,
+        "sd": 0.9128709291752769,
+        "windowDays": 30,
+        "sampleCount": 10
+      }
+    }
+  ]
+}
