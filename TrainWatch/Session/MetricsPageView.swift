@@ -29,6 +29,22 @@ struct MetricsPageView: View {
                     PlaceholderMetricTileView(kind: kind, source: source)
                 }
             }
+        case .heroTwo:
+            // Structural stand-in for DESIGN/01's hero+2 (dominant tile over
+            // two half-width tiles); Lane 2's MetricPageView owns the real
+            // 60/40 recipe and replaces this at integration.
+            VStack(spacing: 1) {
+                if let hero = page.slots.first {
+                    PlaceholderMetricTileView(kind: hero, source: source)
+                        .frame(maxHeight: .infinity)
+                }
+                HStack(spacing: 1) {
+                    ForEach(page.slots.dropFirst(), id: \.self) { kind in
+                        PlaceholderMetricTileView(kind: kind, source: source)
+                    }
+                }
+                .frame(maxHeight: .infinity)
+            }
         }
     }
 }

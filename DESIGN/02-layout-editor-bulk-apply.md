@@ -189,8 +189,9 @@ compromise view.
 │  ( Layouts )  Workout Types      │  segmented control
 ├─────────────────────────────────┤
 │ ┌───┐ Run                        │
-│ │▢▢▢│ Starter · Used by 4 types  │
-│ │▢▢ │ Indoor Run, Treadmill +2   │
+│ │▢▢▢│ Starter · Used by 3 types  │
+│ │▢▢ │ Indoor Run · Treadmill,    │
+│ │   │ Walking +1                 │
 │ └───┘                        >  │
 ├─────────────────────────────────┤
 │ ┌───┐ Cycling                    │
@@ -246,8 +247,7 @@ compromise view.
 ├─────────────────────────────────┤
 │ RUNNING                          │
 │  Outdoor Run     My Long Run  >  │
-│  Indoor Run            Run    >  │
-│  Treadmill              Run   >  │
+│  Indoor Run · Treadmill Run   >  │
 │  Walking                Run   >  │
 │  Hiking                 Run   >  │
 ├─────────────────────────────────┤
@@ -276,7 +276,7 @@ compromise view.
 └─────────────────────────────────┘
 ```
 
-**[R1]** The Phase 1 workout-type universe is a fixed, curated list of the ~18 types Rob
+**[R1]** The Phase 1 workout-type universe is a fixed, curated list of the ~17 types Rob
 would plausibly log — **not** an attempt to enumerate all 80+ HealthKit activity types.
 Six fixed category headers (Running, Cycling, Strength & Gym, Swim, Stacks) plus one
 terminal, non-category row, **"All Other Workouts,"** which carries a single assignment
@@ -549,8 +549,8 @@ only in §3.7.
 ├─────────────────────────────────┤
 │ RUNNING                          │
 │  ☑ Outdoor Run   Already using   │  ← checked + disabled, not a control
-│  ☑ Indoor Run    Already using   │
-│  ☑ Treadmill     Already using   │
+│  ☑ Indoor Run ·  Already using   │
+│      Treadmill                   │
 │  ☑ Walking       Already using   │
 │  ☑ Hiking        Already using   │
 ├─────────────────────────────────┤
@@ -840,7 +840,7 @@ the draft assumed a small list rather than defining one.]**
 - Layout names truncate with "…" in nav bars and rows past ~24 characters; full name
   always visible in Rename field.
 - Category type lists in Bulk Apply and the Workout Types tab don't paginate or collapse.
-  This is no longer an assumption: §5.9's curated list fixes the universe at ~18 named
+  This is no longer an assumption: §5.9's curated list fixes the universe at ~17 named
   types across five categories plus one terminal row, by design — regardless of how many
   raw `HKWorkoutActivityType` cases exist (80+), the UI never enumerates more than that.
   A comfortable single scroll, no "show more" control needed.
@@ -867,8 +867,7 @@ wireframes are illustrative of it, not independent lists):
 | Category | Workout type | Default layout |
 |---|---|---|
 | Running | Outdoor Run | Run |
-| Running | Indoor Run | Run |
-| Running | Treadmill | Run |
+| Running | Indoor Run · Treadmill | Run |
 | Running | Walking | Run |
 | Running | Hiking | Run |
 | Cycling | Outdoor Cycling | Cycling |
@@ -885,7 +884,13 @@ wireframes are illustrative of it, not independent lists):
 | Stacks | Stacks | Stacks |
 | *(terminal, no category)* | **All Other Workouts** — every `HKWorkoutActivityType` not named above (curling, handCycling, americanFootball, etc.), one bucketed assignment | Lift, flagged ⚠ |
 
-18 named rows + 1 terminal row. This is the entire list either the Library's Workout
+**Indoor Run and Treadmill are one curated row, not two** — both resolve to the identical
+`WorkoutTypeID` (`HKWorkoutActivityType.running` + indoor), so two separate rows would
+silently share one assignment underneath, which is exactly the disclosure failure the
+rest of this spec exists to prevent; the UI must never suggest two independently-settable
+rows for a single underlying assignment.
+
+17 named rows + 1 terminal row. This is the entire list either the Library's Workout
 Types tab or Bulk Apply ever renders — it does not grow as HealthKit's type list grows;
 new/uncommon types simply fall into **All Other Workouts** until a future revision
 promotes one to a named row with its own default.
@@ -895,7 +900,7 @@ reference, T4.2 seed data):
 
 | Starter layout | Default workout types (from 5.9a) |
 |---|---|
-| Run | Outdoor Run, Indoor Run, Treadmill, Walking, Hiking |
+| Run | Outdoor Run, Indoor Run · Treadmill, Walking, Hiking |
 | Cycling **[SR-APPLIED]** | Outdoor Cycling, Indoor Cycling |
 | Swim **[SR-APPLIED]** | Pool Swim, Open Water Swim |
 | Lift | Traditional Strength, Functional Strength, Core Training, Rowing, Elliptical, Stair Stepper |
@@ -1033,7 +1038,8 @@ tagged `[R#]` at point of use. Mapping for traceability:
 
 | # | Resolution | Landed in |
 |---|---|---|
-| R1 | Curated ~18-type universe grouped into 5 categories + terminal "All Other Workouts" row, one bucketed assignment | §3.1 (both wireframes + copy), §3.6 (State A wireframe + terminal state), §5.7 (reasoning corrected), §5.9a (new canonical table) |
+| R1 | Curated ~17-type universe grouped into 5 categories + terminal "All Other Workouts" row, one bucketed assignment | §3.1 (both wireframes + copy), §3.6 (State A wireframe + terminal state), §5.7 (reasoning corrected), §5.9a (new canonical table) |
+| — | *Post-approval fix:* Indoor Run and Treadmill collapsed to one curated row (identical `WorkoutTypeID`, can't hold separate assignments) | §3.1 (both wireframes), §3.6 (State A wireframe), §5.9a/§5.9b (table + rationale sentence), §5.7/§1/§8 (count corrected 18→17) |
 | R2 | `overriddenAt`: single write → `now`; bulk write (incl. confirmed override) → `nil`; `!= nil` ⇒ never pre-checked | §1 D5 (rewritten), §3.6 (sticky-override rows), §3.7 ("Change Layout") |
 | R3 | Structurally-unavailable (omit + re-flow) vs. not-yet-acquired (em-dash) separated; degenerate cases specified; "Preview on [Type]" and §3.7 preview render the real re-flowed watch canvas | §3.4 (preview-for-type mode, rewritten), §3.6 (ⓘ popover link), §3.7 (preview line), §5.11 (new — watch-side rules for Lane 1 T1.4) |
 | R4 | Bulk Apply is additive-only; assigned types checked+disabled ("Already using this"); removal only in §3.7; title conditions on "other"; terminal/no-op state rewritten | §1 D3, §3.6 (full rewrite: title logic, disabled rows, terminal state), §5.8 (rewritten) |
