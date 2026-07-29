@@ -1,14 +1,14 @@
 import SwiftUI
 import TrainCore
 
-/// Watch app entry point. Lane 1 fills in session shell, start screen, and
-/// deep-link routing from complications (PLAN §3 Lane 1); this is a
-/// placeholder so the target compiles and runs from Lane 0.
+/// Watch app entry point. `RootView` owns the single
+/// `WorkoutSessionController` and routes between Start, crash-recovery
+/// resume, the session shell, and Summary (T1.1/T1.3/T1.7).
 @main
 struct TrainWatchApp: App {
     var body: some Scene {
         WindowGroup {
-            WatchContentView()
+            RootView()
         }
     }
 }
