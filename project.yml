@@ -1,0 +1,147 @@
+name: Train
+options:
+  bundleIdPrefix: com.robstout.train
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  TrainCore:
+    path: Packages/TrainCore
+  TrainAlgorithms:
+    path: Packages/TrainAlgorithms
+  TrainMetricViews:
+    path: Packages/TrainMetricViews
+  TrainWorkoutEngine:
+    path: Packages/TrainWorkoutEngine
+
+targets:
+  Train:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: TrainiOS
+    dependencies:
+      - package: TrainCore
+      - package: TrainAlgorithms
+      - package: TrainMetricViews
+      - target: TrainWatch
+      - target: TrainWatchComplications
+    info:
+      path: TrainiOS/Info.plist
+      properties:
+        CFBundleDisplayName: Train
+        UILaunchScreen: {}
+        NSHealthShareUsageDescription: >-
+          Train reads your heart rate, HRV, sleep, and workout data from
+          Health to power your recovery score, strain, and workout history.
+        NSHealthUpdateUsageDescription: >-
+          Train saves the workouts you record to Health so they show up
+          alongside your other fitness data.
+        UIBackgroundModes:
+          - healthkit
+    entitlements:
+      path: TrainiOS/Train.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train
+        INFOPLIST_KEY_UILaunchScreen_Generation: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+
+  TrainWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: TrainWatch
+    dependencies:
+      - package: TrainCore
+      - package: TrainAlgorithms
+      - package: TrainMetricViews
+      - package: TrainWorkoutEngine
+    info:
+      path: TrainWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Train
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.robstout.train
+        WKBackgroundModes:
+          - workout-processing
+        NSHealthShareUsageDescription: >-
+          Train reads your heart rate and workout data to power live
+          metrics, recovery-aware start screens, and Stacks segments.
+        NSHealthUpdateUsageDescription: >-
+          Train saves the workouts you record on your wrist to Health.
+        WKRunsIndependentlyOfCompanionApp: true
+    entitlements:
+      path: TrainWatch/TrainWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp
+        SDKROOT: watchos
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: "NO"
+
+  TrainWatchComplications:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: TrainWatchComplications
+    dependencies:
+      - package: TrainCore
+    info:
+      path: TrainWatchComplications/Info.plist
+      properties:
+        CFBundleDisplayName: Train Complications
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TrainWatchComplicationsBundle
+    entitlements:
+      path: TrainWatchComplications/TrainWatchComplications.entitlements
+      properties: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp.complications
+        SDKROOT: watchos
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: "YES"
+
+schemes:
+  Train:
+    build:
+      targets:
+        Train: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+  TrainWatch:
+    build:
+      targets:
+        TrainWatch: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
