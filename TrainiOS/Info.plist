@@ -24,10 +24,6 @@
 	<string>Train reads your heart rate, HRV, sleep, and workout data from Health to power your recovery score, strain, and workout history.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Train saves the workouts you record to Health so they show up alongside your other fitness data.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>healthkit</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

@@ -19,7 +19,7 @@ settings:
     DEVELOPMENT_TEAM: "RPDDQP7KZ5"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 
 packages:
   TrainCore:
@@ -43,7 +43,6 @@ targets:
       - package: TrainAlgorithms
       - package: TrainMetricViews
       - target: TrainWatch
-      - target: TrainWatchComplications
     info:
       path: TrainiOS/Info.plist
       properties:
@@ -55,8 +54,6 @@ targets:
         NSHealthUpdateUsageDescription: >-
           Train saves the workouts you record to Health so they show up
           alongside your other fitness data.
-        UIBackgroundModes:
-          - healthkit
     entitlements:
       path: TrainiOS/Train.entitlements
       properties:
@@ -67,6 +64,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train
         INFOPLIST_KEY_UILaunchScreen_Generation: "NO"
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
   TrainTests:
     # Lane 4 unit tests (bulk-apply semantics, structural reflow, prompt
@@ -98,6 +96,10 @@ targets:
       - package: TrainAlgorithms
       - package: TrainMetricViews
       - package: TrainWorkoutEngine
+      # The complications widget extension embeds in the WATCH app's PlugIns;
+      # declaring it on the iOS target ships a watchOS appex inside the
+      # iPhone bundle, which App Store validation rejects (90508/90092).
+      - target: TrainWatchComplications
     info:
       path: TrainWatch/Info.plist
       properties:
@@ -130,7 +132,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp
         SDKROOT: watchos
         TARGETED_DEVICE_FAMILY: "4"
-        SKIP_INSTALL: "NO"
+        # YES: the watch app ships embedded in Train.app via the target
+        # dependency; NO leaks a second root app into the archive, turning it
+        # generic and killing every export method (Hopscotch lesson, relearned).
+        SKIP_INSTALL: "YES"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
   TrainWatchComplications:
     type: app-extension
@@ -146,7 +152,6 @@ targets:
         CFBundleDisplayName: Train Complications
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TrainWatchComplicationsBundle
     entitlements:
       path: TrainWatchComplications/TrainWatchComplications.entitlements
       properties:
