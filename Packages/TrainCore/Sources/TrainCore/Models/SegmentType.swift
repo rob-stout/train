@@ -1,9 +1,14 @@
 import Foundation
 
 /// A station type within a Stacks (circuit-class) template. `custom` covers
-/// gym-specific stations (e.g. "Ski Erg", "Sled"). `motionSignatureID`
-/// identifies the case for Phase 2 auto-detection training data — stable
-/// across app versions so collected `SegmentCorrection`s stay valid.
+/// gym-specific stations (e.g. "Ski Erg", "Sled"). `transition` represents
+/// the check-in/movement interval between stations as a first-class entry
+/// in the same timeline (see `StackSessionState.segmentHistory`) — Barry's/
+/// OTF transitions are real time with their own physiological signature,
+/// not a pause, and PLAN §2 already treats them as first-class in
+/// `TimingPriors`. `motionSignatureID` identifies the case for Phase 2
+/// auto-detection training data — stable across app versions so collected
+/// `SegmentCorrection`s stay valid.
 ///
 /// Codable conformance is hand-written (rather than relying on Swift's
 /// synthesized enum-with-associated-values format) so the wire shape —
@@ -17,6 +22,7 @@ public enum SegmentType: Hashable, Sendable {
     case floor
     case weights
     case ski
+    case transition
     case custom(name: String)
 
     public var motionSignatureID: String {
@@ -27,6 +33,7 @@ public enum SegmentType: Hashable, Sendable {
         case .floor: return "floor"
         case .weights: return "weights"
         case .ski: return "ski"
+        case .transition: return "transition"
         case .custom(let name): return "custom:\(name)"
         }
     }
@@ -39,6 +46,7 @@ public enum SegmentType: Hashable, Sendable {
         case .floor: return "Floor"
         case .weights: return "Weights"
         case .ski: return "Ski Erg"
+        case .transition: return "Transition"
         case .custom(let name): return name
         }
     }
@@ -51,7 +59,7 @@ extension SegmentType: Codable {
     }
 
     private enum TypeTag: String, Codable {
-        case treadmill, rower, bike, floor, weights, ski, custom
+        case treadmill, rower, bike, floor, weights, ski, transition, custom
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,6 +71,7 @@ extension SegmentType: Codable {
         case .floor: self = .floor
         case .weights: self = .weights
         case .ski: self = .ski
+        case .transition: self = .transition
         case .custom: self = .custom(name: try container.decode(String.self, forKey: .name))
         }
     }
@@ -76,6 +85,7 @@ extension SegmentType: Codable {
         case .floor: try container.encode(TypeTag.floor, forKey: .type)
         case .weights: try container.encode(TypeTag.weights, forKey: .type)
         case .ski: try container.encode(TypeTag.ski, forKey: .type)
+        case .transition: try container.encode(TypeTag.transition, forKey: .type)
         case .custom(let name):
             try container.encode(TypeTag.custom, forKey: .type)
             try container.encode(name, forKey: .name)

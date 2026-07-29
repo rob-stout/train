@@ -77,10 +77,24 @@ struct ModelRoundTripTests {
     }
 
     @Test func segmentTypeRoundTrips() throws {
-        for segment: SegmentType in [.treadmill, .rower, .bike, .floor, .weights, .ski, .custom(name: "Sled")] {
+        for segment: SegmentType in [.treadmill, .rower, .bike, .floor, .weights, .ski, .transition, .custom(name: "Sled")] {
             let decoded = try roundTrip(segment)
             #expect(decoded == segment)
         }
+    }
+
+    @Test func segmentBoundarySourceRoundTrips() throws {
+        for source: SegmentBoundarySource in [.manualConfirm, .manualDifferent, .rejected, .autoAccepted, .autoConfirmed] {
+            let decoded = try roundTrip(source)
+            #expect(decoded == source)
+        }
+        // Explicit raw values are the wire contract the Phase 2 classifier
+        // (and any historical persisted session) depends on — lock them.
+        #expect(SegmentBoundarySource.manualConfirm.rawValue == "manualConfirm")
+        #expect(SegmentBoundarySource.manualDifferent.rawValue == "manualDifferent")
+        #expect(SegmentBoundarySource.rejected.rawValue == "rejected")
+        #expect(SegmentBoundarySource.autoAccepted.rawValue == "autoAccepted")
+        #expect(SegmentBoundarySource.autoConfirmed.rawValue == "autoConfirmed")
     }
 
     @Test func timingPriorsDerivation() {
@@ -107,13 +121,55 @@ struct ModelRoundTripTests {
     }
 
     @Test func stackSessionStateRoundTrips() throws {
-        let segment = CompletedSegment(type: .rower, start: testDate(), end: testDate(offsetBySeconds: 600), avgHR: 140, calories: 90)
+        let segment = CompletedSegment(
+            type: .rower,
+            start: testDate(),
+            end: testDate(offsetBySeconds: 600),
+            avgHR: 140,
+            calories: 90,
+            boundarySource: .manualConfirm
+        )
         let state = StackSessionState(templateID: UUID(), currentSegmentIndex: 1, segmentHistory: [segment])
         let data = try TrainCoreCoding.encoder.encode(state)
         let decoded = try TrainCoreCoding.decoder.decode(StackSessionState.self, from: data)
         #expect(decoded.templateID == state.templateID)
         #expect(decoded.currentSegmentIndex == state.currentSegmentIndex)
         #expect(decoded.segmentHistory == state.segmentHistory)
+    }
+
+    /// Rejected "Still on {Segment}" attempts append a zero-duration
+    /// `.transition` marker (the Phase 2 negative-class training signal)
+    /// that must not perturb the segments+transitions == elapsed-time
+    /// invariant documented on `StackSessionState.segmentHistory`.
+    @Test func rejectedTransitionLeavesNoTimeResidue() throws {
+        let start = testDate()
+        let rowerEnd = testDate(offsetBySeconds: 600)
+        let rejectionMoment = testDate(offsetBySeconds: 605) // a rejected attempt mid-way through the real transition
+        let transitionEnd = testDate(offsetBySeconds: 780)
+        let treadmillEnd = testDate(offsetBySeconds: 1380)
+
+        let rower = CompletedSegment(type: .rower, start: start, end: rowerEnd, boundarySource: .manualConfirm)
+        let rejectedAttempt = CompletedSegment(
+            type: .transition,
+            start: rejectionMoment,
+            end: rejectionMoment,
+            boundarySource: .rejected
+        )
+        let realTransition = CompletedSegment(type: .transition, start: rowerEnd, end: transitionEnd, boundarySource: .manualConfirm)
+        let treadmill = CompletedSegment(type: .treadmill, start: transitionEnd, end: treadmillEnd, boundarySource: .manualConfirm)
+
+        let history = [rower, rejectedAttempt, realTransition, treadmill]
+        let totalElapsed = treadmillEnd.timeIntervalSince(start)
+        let summedDurations = history.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }
+
+        #expect(rejectedAttempt.end.timeIntervalSince(rejectedAttempt.start) == 0)
+        #expect(summedDurations == totalElapsed)
+
+        // Round-trips cleanly alongside the real entries.
+        let state = StackSessionState(templateID: UUID(), currentSegmentIndex: 2, segmentHistory: history)
+        let data = try TrainCoreCoding.encoder.encode(state)
+        let decoded = try TrainCoreCoding.decoder.decode(StackSessionState.self, from: data)
+        #expect(decoded.segmentHistory == history)
     }
 
     @Test func segmentCorrectionRoundTrips() throws {
