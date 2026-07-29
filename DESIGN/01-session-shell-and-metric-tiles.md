@@ -598,11 +598,11 @@ Stacked thirds:              Hero + 2:
 **4 slots — 2×2 grid** (`medium grid`)
 ```
 ┌─────────┬─────────┐
-│ HEART RATE│ PACE     │
-│ 152 bpm    │ 8'42" /mi  │  ← type.metric.m (26pt), inline unit, at
-├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤     45/46/49mm only; short label, no unit,
-│ DISTANCE  │ CALORIES  │     at 40/41/42/44mm — explicit case list,
-│ 3.42 mi   │ 412 cal    │     see rule (mm does not order by width)
+│ HR BPM    │ PACE /MI │
+│ 152        │ 8'42"      │  ← type.metric.m (26pt); short-label form
+├╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┤     (§2.4 column), unit suppressed, at ALL
+│ DIST MI   │ CAL       │     canvas sizes — see rule (RESOLVED by
+│ 3.42      │ 412        │     empirical glyph audit)
 └─────────┴─────────┘
 ```
 Equal quadrants, hairline cross-divider, 8pt inset per cell.
@@ -632,18 +632,19 @@ monotonically with the mm label:
    list of the four cases that measure short, not a threshold expressed in millimetres.*
 2. **Keep the unit inline at exactly 45mm, 46mm, and both 49mm (Ultra) cases** — all four
    clear the ~81pt worst case.
-3. **Caveat owed on 45mm specifically:** the clearance there is only ~2pt (83pt cell vs.
-   ~81pt content), and §2.5a's stated measurement method subtracts the tile inset
-   (`2 × space.sm`) but not the inter-cell gutter (`space.md`, ~6pt at 45mm+, §2.1b) — so
-   the true margin may already be negative. This must be settled by the real-glyph-metrics
-   re-audit §2.5a already owes **before Lane 2 builds the inline-unit branch at 45mm.** If
-   the audit doesn't hold, suppression becomes universal across the 4-slot grid and this
-   rule collapses to a single case — a simpler spec, not a worse one, and Lane 2 should treat
-   that as the safe default until the audit confirms otherwise.
-4. This means the phone editor's per-watch-size preview (§2.5 device matrix, review ruling
-   Q2) shows a genuinely different 4-slot tile at 40/41/42/44mm vs. 45/46/49mm — correct,
-   not a bug, and exactly the consequence that preview exists to surface before the user
-   commits to a layout.
+3. **RESOLVED — suppression is universal (empirical glyph audit, Lane 2).** The owed
+   real-glyph-metrics audit was run in code (`TrainMetricViews`
+   `GlyphMeasurementTests.swift`, `UIFont`/`NSString` metrics): with the inter-cell
+   gutter (`space.md`) correctly subtracted, the worst-case inline row (`8'42" /mi` at
+   `type.metric.m`) fails at **every** canvas size — from −30.8pt at 40mm to −8.3pt at
+   49mm Ultra 3. Per this rule's own stated fallback, the case list above collapses:
+   **4-slot cells use the §2.4 short-label form (unit suppressed) at all sizes.** The
+   fit table above is retained as the audit record showing why the estimate-based
+   inline branch was abandoned. A simpler spec, not a worse one.
+4. Consequence of the collapse: the 4-slot tile is now identical at every canvas size,
+   so the phone editor's per-watch-size preview (§2.5 device matrix, review ruling Q2)
+   shows size differences only in scale for 4-slot pages — the 5/6-slot grids remain
+   the layouts where preview-at-paired-size reveals real differences.
 
 **5 slots — 2×2 grid + wide footer row** (`medium grid`, default) — the 5th slot always
 gets the full-width row (bottom), reserved for the metric that most benefits from width:

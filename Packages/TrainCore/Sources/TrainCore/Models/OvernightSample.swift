@@ -31,6 +31,15 @@ public struct SleepSummary: Codable, Hashable, Sendable {
     }
 }
 
+/// How the night's HRV figure was obtained. `beatToBeat` (RMSSD computed
+/// from raw `HKHeartbeatSeriesSample` intervals) is the primary path;
+/// `sdnnFallback` (Apple's stored SDNN samples) is lower-fidelity and the
+/// recovery algorithm applies a confidence discount to it (algorithm-spec §2).
+public enum HRVSource: String, Codable, Hashable, Sendable {
+    case beatToBeat = "beatToBeat"
+    case sdnnFallback = "sdnnFallback"
+}
+
 /// One night's raw recovery inputs, sourced from HealthKit (overnight
 /// window) and normalized here so `TrainAlgorithms` never touches HK types.
 /// All fields are optional — missing inputs degrade `RecoveryScore.confidence`
@@ -39,6 +48,8 @@ public struct OvernightSample: Codable, Sendable {
     public var schemaVersion: Int
     public var date: Date
     public var lnRMSSD: Double?
+    /// nil when `lnRMSSD` is nil; decodes as nil from pre-flag payloads.
+    public var hrvSource: HRVSource?
     public var rhr: Double?
     public var respiratoryRate: Double?
     public var sleep: SleepSummary?
@@ -46,6 +57,7 @@ public struct OvernightSample: Codable, Sendable {
     public init(
         date: Date,
         lnRMSSD: Double? = nil,
+        hrvSource: HRVSource? = nil,
         rhr: Double? = nil,
         respiratoryRate: Double? = nil,
         sleep: SleepSummary? = nil,
@@ -54,6 +66,7 @@ public struct OvernightSample: Codable, Sendable {
         self.schemaVersion = schemaVersion
         self.date = date
         self.lnRMSSD = lnRMSSD
+        self.hrvSource = hrvSource
         self.rhr = rhr
         self.respiratoryRate = respiratoryRate
         self.sleep = sleep

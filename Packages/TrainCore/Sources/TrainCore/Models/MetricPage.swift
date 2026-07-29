@@ -6,6 +6,9 @@ public struct MetricPage: Codable, Identifiable, Hashable, Sendable {
     public enum LayoutStyle: String, Codable, Hashable, Sendable {
         case large
         case mediumGrid
+        /// 3-slot alternate (DESIGN/01 §2.5): one dominant metric on top,
+        /// two half-width tiles below. Valid only when `slots.count == 3`.
+        case heroTwo
     }
 
     public static let slotCountRange = 1...6
