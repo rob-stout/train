@@ -70,13 +70,25 @@ struct StrainVectorTests {
         }
     }
 
+    /// Every non-target strain case pins the step-hold cap explicitly — it's
+    /// part of the cross-platform contract, not an implicit default the Kotlin
+    /// port could guess differently (spec §6.1).
+    private func maxStepHold(_ vectorCase: [String: Any]) throws -> Double {
+        if let value: Double = try? field(vectorCase, "maxStepHoldSeconds") { return value }
+        return try Double(field(vectorCase, "maxStepHoldSeconds", as: Int.self))
+    }
+
     private func assertSingleSeries(id: String, _ vectorCase: [String: Any], _ expected: [String: Any]) throws {
         let rawSamples: [[String: Any]] = try field(vectorCase, "samples")
         let rawZones: [[String: Any]] = try field(vectorCase, "zones")
         let zoneSet = try zones(from: rawZones)
         let hrSamples = try samples(from: rawSamples)
 
-        let weightedMinutes = Strain.zoneWeightedMinutes(samples: hrSamples, zones: zoneSet)
+        let weightedMinutes = Strain.zoneWeightedMinutes(
+            samples: hrSamples,
+            zones: zoneSet,
+            maxStepHoldSeconds: try maxStepHold(vectorCase)
+        )
         let strain = Strain.strain(fromWeightedMinutes: weightedMinutes)
 
         let expectedWeightedMinutes: Double = try field(expected, "zoneWeightedMinutes")
@@ -94,9 +106,10 @@ struct StrainVectorTests {
         let workoutB: [String: Any] = try field(vectorCase, "workoutB")
         let samplesA = try samples(from: try field(workoutA, "samples"))
         let samplesB = try samples(from: try field(workoutB, "samples"))
+        let cap = try maxStepHold(vectorCase)
 
-        let wmA = Strain.zoneWeightedMinutes(samples: samplesA, zones: zoneSet)
-        let wmB = Strain.zoneWeightedMinutes(samples: samplesB, zones: zoneSet)
+        let wmA = Strain.zoneWeightedMinutes(samples: samplesA, zones: zoneSet, maxStepHoldSeconds: cap)
+        let wmB = Strain.zoneWeightedMinutes(samples: samplesB, zones: zoneSet, maxStepHoldSeconds: cap)
         let strainA = Strain.strain(fromWeightedMinutes: wmA)
         let strainB = Strain.strain(fromWeightedMinutes: wmB)
         let dayStrain = Strain.strain(fromWeightedMinutes: wmA + wmB)
@@ -148,5 +161,36 @@ struct StrainVectorTests {
     @Test func emptySamplesNeverCrashes() {
         let zoneSet = HRZoneSet.defaultZones(maxHRBPM: 190)
         #expect(Strain.zoneWeightedMinutes(samples: [], zones: zoneSet) == 0)
+    }
+
+    /// PLAN §5 permutation-invariance: a time integral is a property of the
+    /// set of readings, so shuffling the array must not change it.
+    @Test func sampleOrderDoesNotChangeWeightedMinutes() {
+        let zoneSet = HRZoneSet.defaultZones(maxHRBPM: 190)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let ordered = (0..<40).map {
+            HeartRateSample(timestamp: start.addingTimeInterval(Double($0) * 60), bpm: 100 + Double($0 % 7) * 12)
+        }
+        let reference = Strain.zoneWeightedMinutes(samples: ordered, zones: zoneSet)
+        #expect(reference > 0)
+
+        var generator = SystemRandomNumberGenerator()
+        for _ in 0..<20 {
+            let shuffled = ordered.shuffled(using: &generator)
+            #expect(Strain.zoneWeightedMinutes(samples: shuffled, zones: zoneSet) == reference)
+        }
+        #expect(Strain.zoneWeightedMinutes(samples: ordered.reversed(), zones: zoneSet) == reference)
+    }
+
+    /// A coverage hole must not be credited as sustained effort — spec §6.1.
+    @Test func longCoverageGapIsClampedToMaxStepHold() {
+        let zoneSet = HRZoneSet.defaultZones(maxHRBPM: 190)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let acrossAGap = [
+            HeartRateSample(timestamp: start, bpm: 160),                                  // Z4, weight 8
+            HeartRateSample(timestamp: start.addingTimeInterval(3 * 3600), bpm: 160)
+        ]
+        // 300s cap => 5 min x weight 8 = 40, not 180 min x 8 = 1440.
+        #expect(approxEqual(Strain.zoneWeightedMinutes(samples: acrossAGap, zones: zoneSet), 40))
     }
 }

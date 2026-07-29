@@ -1,12 +1,11 @@
 import Foundation
 
-/// Where a night's lnRMSSD value came from. Not yet threaded through
-/// `TrainCore.OvernightSample` — see `docs/algorithm-spec.md` §9.5 (an open
-/// decision flagged for senior review). Exists here so the confidence-math
-/// this package owns is testable now, independent of that wiring.
+/// Where a night's lnRMSSD value came from. Raw values deliberately mirror
+/// `TrainCore.OvernightSample.hrvSource` one-for-one so ingestion (T3.4) is a
+/// plain `rawValue` map with no translation table — see spec §9.5.
 public enum HRVSource: String, Codable, Hashable, Sendable {
     /// Computed from a raw beat-to-beat series via `RMSSD.lnRMSSD(from:)`.
-    case rawBeatToBeat
+    case beatToBeat
     /// Derived from a platform-provided SDNN-based HRV sample (spec §2.2) —
     /// no raw beat-to-beat series was available.
     case sdnnFallback
@@ -101,8 +100,18 @@ public enum Recovery {
         .sleepPerformance: 0.15
     ]
 
-    /// Logistic steepness, spec §5.3 (open decision §9.2).
+    /// Logistic steepness, spec §5.3 (decision §9.2).
     public static let logisticSteepness = 1.2
+
+    /// Respiratory rate only penalises *elevation*, and only beyond the
+    /// smallest-worthwhile-change dead band (Buchheit 2014: changes inside
+    /// ±0.5×SD are noise) — spec §5.1, decision §9.1.
+    public static let respiratoryRateDeadBandSD = 0.5
+
+    /// Confidence multiplier applied to the lnRMSSD input's maturity when the
+    /// value came from a platform SDNN sample rather than a raw beat-to-beat
+    /// series — spec §5.5, decision §9.5.
+    public static let sdnnFallbackConfidenceFactor = 0.75
 
     public static let greenThreshold = 67.0
     public static let yellowThreshold = 34.0
@@ -113,14 +122,19 @@ public enum Recovery {
 
         if let value = sample.lnRMSSD, let baseline = baselines.lnRMSSD {
             directionalZ[.lnRMSSD] = zScore(value: value, baseline: baseline)
-            maturity[.lnRMSSD] = baseline.maturityFactor(config: .default(for: .lnRMSSD))
+            // An SDNN-sourced value still carries the full blend weight (it's
+            // the best HRV signal available that night); the penalty belongs
+            // in confidence, not in the score — spec §5.5.
+            let sourceFactor = sample.hrvSource == .sdnnFallback ? sdnnFallbackConfidenceFactor : 1
+            maturity[.lnRMSSD] = baseline.maturityFactor(config: .default(for: .lnRMSSD)) * sourceFactor
         }
         if let value = sample.rhr, let baseline = baselines.rhr {
             directionalZ[.rhr] = -zScore(value: value, baseline: baseline)
             maturity[.rhr] = baseline.maturityFactor(config: .default(for: .rhr))
         }
         if let value = sample.respiratoryRate, let baseline = baselines.respiratoryRate {
-            directionalZ[.respiratoryRate] = -abs(zScore(value: value, baseline: baseline))
+            let z = zScore(value: value, baseline: baseline)
+            directionalZ[.respiratoryRate] = -max(0, z - respiratoryRateDeadBandSD)
             maturity[.respiratoryRate] = baseline.maturityFactor(config: .default(for: .respiratoryRate))
         }
         if let value = sample.sleepPerformance, let baseline = baselines.sleepPerformance {
@@ -128,7 +142,12 @@ public enum Recovery {
             maturity[.sleepPerformance] = baseline.maturityFactor(config: .default(for: .sleepPerformance))
         }
 
-        let presentInputs = Set(directionalZ.keys)
+        // Iterating `allCases` (not the dictionary/Set) fixes the order of
+        // floating-point accumulation. Set iteration order varies with Swift's
+        // per-process hash seed, which would make the last ULP of `percent`
+        // irreproducible run to run — unacceptable for a spec whose JSON
+        // vectors are the cross-platform contract with the Kotlin port.
+        let presentInputs = RecoveryInput.allCases.filter { directionalZ[$0] != nil }
         let totalPresentWeight = presentInputs.reduce(0.0) { $0 + (weights[$1] ?? 0) }
 
         let percent: Double
@@ -156,7 +175,7 @@ public enum Recovery {
         return RecoveryResult(
             percent: percent.clamped(to: 0...100),
             band: band(for: percent),
-            inputsUsed: presentInputs,
+            inputsUsed: Set(presentInputs),
             confidence: confidence
         )
     }

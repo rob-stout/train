@@ -26,14 +26,22 @@ acceptance test, never code alone (PLAN §5).
 - `rmssd/rmssd-vectors.json` — beat-to-beat interval lists → lnRMSSD,
   including artifact/gap/pervasive-artifact cases (7 cases).
 - `baselines/baseline-vectors.json` — sample sequences → rolling mean/SD,
-  including cold-start (single-sample) and window-boundary cases (5 cases).
+  including cold-start (single-sample) and half-open-window-boundary cases
+  (5 cases). Note the window is `(asOf - windowDays, asOf]` and values are
+  summed in ascending order — both are normative for reproducing these
+  numbers bit-for-bit (spec §4.2).
 - `recovery/recovery-vectors.json` — overnight sample + baselines →
   recovery percent/band/confidence, including nominal, missing-input,
-  cold-start, and extreme (strongly green/red) cases (6 cases).
+  cold-start, extreme (strongly green/red), SDNN-fallback-confidence, and
+  respiratory-rate dead-band cases (9 cases). A case's optional top-level
+  `hrvSource` field maps to `OvernightInput.hrvSource` (spec §5.5).
 - `strain/strain-vectors.json` — synthetic HR-zone time traces → zone-
   weighted-minutes + strain, including the log-scale compression property
-  (day strain vs. sum of per-workout strain) and zone-boundary clamping
-  (8 cases).
+  (day strain vs. sum of per-workout strain), zone-boundary clamping,
+  configured-zone-gap resolution, sample-order invariance, and the
+  step-hold coverage-gap cap (11 cases). Every non-target case pins
+  `maxStepHoldSeconds` explicitly — it is part of the contract, not an
+  implicit default the port may guess (spec §6.1).
 - `sleep/sleep-vectors.json` — sleep-stage sequences → need/debt/performance,
   including a 3-night compounding-debt sequence, need-ceiling/debt-cap
   clamping, oversleep performance-cap, and bedtime-rounding cases (7 night

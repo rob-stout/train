@@ -68,18 +68,20 @@
       "expected": null
     },
     {
-      "id": "window-boundary-inclusive",
-      "description": "A sample exactly windowDays before asOfDate is included; one day further back is excluded (spec 4.2 'inclusive of the window's start date').",
+      "id": "window-boundary-half-open",
+      "description": "Half-open trailing window (windowStart, asOfDate]: a 14d window ending 2026-01-31 covers 2026-01-18..2026-01-31 inclusive -- exactly 14 days. The sample sitting exactly windowDays before asOfDate (2026-01-17) is the 15th day back and is EXCLUDED; 2026-01-18 is included (spec 4.2).",
       "metric": "lnRMSSD",
       "windowDays": 14,
       "minimumSettledSampleCount": 5,
       "historyDates": [
         "2026-01-16",
         "2026-01-17",
+        "2026-01-18",
         "2026-01-31"
       ],
       "historyValues": [
         999.0,
+        998.0,
         3.0,
         3.4
       ],

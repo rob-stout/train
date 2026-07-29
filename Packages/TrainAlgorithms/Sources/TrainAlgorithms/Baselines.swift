@@ -84,10 +84,22 @@ public enum Baselines {
         config: BaselineConfig? = nil
     ) -> AlgorithmBaseline? {
         let config = config ?? .default(for: metric)
+        // Half-open `(windowStart, date]`: a "14-day" window must hold exactly
+        // 14 daily samples — `date` itself plus the 13 days before it. Closing
+        // the lower end too would admit a 15th sample and silently make every
+        // window one day longer than its name (and than any reimplementation
+        // of this spec would assume).
         let windowStart = Calendar.utcGregorian.date(byAdding: .day, value: -config.windowDays, to: date) ?? date
+        // Sorted ascending before summing: floating-point addition isn't
+        // associative, so summing in array order makes the last ULP of
+        // mean/sd depend on the order the caller happened to hand us the
+        // history in. A canonical summation order is what makes this
+        // function's output reproducible byte-for-byte across callers — and
+        // across the Kotlin port that consumes the same JSON vectors.
         let windowed = history
-            .filter { $0.date >= windowStart && $0.date <= date }
+            .filter { $0.date > windowStart && $0.date <= date }
             .map(\.value)
+            .sorted()
 
         guard !windowed.isEmpty else { return nil }
 
@@ -117,7 +129,12 @@ extension Calendar {
     /// is asserted against hand-computed JSON vectors).
     static let utcGregorian: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .init(secondsFromGMT: 0)!
+        // `TimeZone(identifier:)` is failable but "UTC" is always present in
+        // the tz database. Both fallbacks exist only so this stays
+        // force-unwrap-free (project convention); neither is reachable.
+        if let utc = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0) {
+            calendar.timeZone = utc
+        }
         return calendar
     }()
 }

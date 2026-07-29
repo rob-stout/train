@@ -99,7 +99,9 @@ extension Calendar {
     /// harness is consistent with the library it's driving.
     static let utcGregorian: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .init(secondsFromGMT: 0)!
+        if let utc = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0) {
+            calendar.timeZone = utc
+        }
         return calendar
     }()
 }

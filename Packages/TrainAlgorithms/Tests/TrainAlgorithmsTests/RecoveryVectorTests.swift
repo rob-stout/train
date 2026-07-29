@@ -8,6 +8,7 @@ private struct RecoveryVectorFile: Decodable {
 
 private struct RecoveryCase: Decodable {
     let id: String
+    let hrvSource: HRVSource?
     let sample: SampleDict
     let baselines: BaselinesDict
     let expected: RecoveryExpected
@@ -57,6 +58,7 @@ struct RecoveryVectorTests {
         for vectorCase in file.cases {
             let input = OvernightInput(
                 lnRMSSD: vectorCase.sample.lnRMSSD,
+                hrvSource: vectorCase.hrvSource,
                 rhr: vectorCase.sample.rhr,
                 respiratoryRate: vectorCase.sample.respiratoryRate,
                 sleepPerformance: vectorCase.sample.sleepPerformance
@@ -121,5 +123,56 @@ struct RecoveryVectorTests {
         let higher = Recovery.score(sample: OvernightInput(rhr: 60), baselines: baselines)
 
         #expect(higher.percent <= lower.percent)
+    }
+
+    /// Elevated respiratory rate never *raises* recovery, and a rate below
+    /// baseline is never a penalty — spec §5.1's elevation-only dead band.
+    @Test func respiratoryRateOnlyPenalisesElevationBeyondTheDeadBand() {
+        let baseline = AlgorithmBaseline(metric: .respiratoryRate, mean: 14, sd: 0.8, windowDays: 30, sampleCount: 40)
+        let baselines = BaselineSet(respiratoryRate: baseline)
+
+        let atBaseline = Recovery.score(sample: OvernightInput(respiratoryRate: 14), baselines: baselines)
+        let wellBelow = Recovery.score(sample: OvernightInput(respiratoryRate: 11), baselines: baselines)
+        let insideDeadBand = Recovery.score(sample: OvernightInput(respiratoryRate: 14.35), baselines: baselines)
+        let elevated = Recovery.score(sample: OvernightInput(respiratoryRate: 17), baselines: baselines)
+
+        #expect(atBaseline.percent == 50)
+        #expect(wellBelow.percent == 50, "a low respiratory rate is not a recovery deficit")
+        #expect(insideDeadBand.percent == 50, "changes inside ±0.5 SD are noise, not signal")
+        #expect(elevated.percent < 50)
+    }
+
+    /// The SDNN fallback keeps its blend weight (it's still the night's best
+    /// HRV signal) and is discounted in confidence only — spec §5.5.
+    @Test func sdnnFallbackDiscountsConfidenceNotScore() {
+        let baselines = BaselineSet(
+            lnRMSSD: AlgorithmBaseline(metric: .lnRMSSD, mean: 3.1, sd: 0.1, windowDays: 14, sampleCount: 20)
+        )
+        let raw = Recovery.score(sample: OvernightInput(lnRMSSD: 3.3, hrvSource: .beatToBeat), baselines: baselines)
+        let fallback = Recovery.score(sample: OvernightInput(lnRMSSD: 3.3, hrvSource: .sdnnFallback), baselines: baselines)
+        let unflagged = Recovery.score(sample: OvernightInput(lnRMSSD: 3.3), baselines: baselines)
+
+        #expect(fallback.percent == raw.percent)
+        #expect(fallback.confidence < raw.confidence)
+        #expect(approxEqual(fallback.confidence, raw.confidence * Recovery.sdnnFallbackConfidenceFactor))
+        #expect(unflagged.confidence == raw.confidence, "an absent source flag means beat-to-beat, not penalised")
+    }
+
+    /// PLAN §5: the score must not depend on Swift's per-process Set/Dictionary
+    /// hash seed. Repeated scoring of identical inputs must be bit-identical.
+    @Test func scoreIsBitReproducibleAcrossRepeatedEvaluation() {
+        let sample = OvernightInput(lnRMSSD: 3.27, rhr: 52.4, respiratoryRate: 15.3, sleepPerformance: 91.5)
+        let baselines = BaselineSet(
+            lnRMSSD: AlgorithmBaseline(metric: .lnRMSSD, mean: 3.1, sd: 0.13, windowDays: 14, sampleCount: 14),
+            rhr: AlgorithmBaseline(metric: .rhr, mean: 55, sd: 2.3, windowDays: 30, sampleCount: 30),
+            respiratoryRate: AlgorithmBaseline(metric: .respiratoryRate, mean: 14.2, sd: 0.77, windowDays: 30, sampleCount: 30),
+            sleepPerformance: AlgorithmBaseline(metric: .sleepPerformance, mean: 85, sd: 6.1, windowDays: 14, sampleCount: 14)
+        )
+        let reference = Recovery.score(sample: sample, baselines: baselines)
+        for _ in 0..<100 {
+            let repeated = Recovery.score(sample: sample, baselines: baselines)
+            #expect(repeated.percent == reference.percent)
+            #expect(repeated.confidence == reference.confidence)
+        }
     }
 }

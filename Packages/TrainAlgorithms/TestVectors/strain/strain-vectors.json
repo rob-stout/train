@@ -49,8 +49,9 @@
       "maxHRBPM": 190.0,
       "expected": {
         "zoneWeightedMinutes": 70.0,
-        "strain": 5.723119310490045
-      }
+        "strain": 3.806654185362382
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "moderate-run",
@@ -99,8 +100,9 @@
       "maxHRBPM": 190.0,
       "expected": {
         "zoneWeightedMinutes": 240.0,
-        "strain": 13.94586939397759
-      }
+        "strain": 10.421663832531772
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "max-effort-saturation",
@@ -145,8 +147,9 @@
       "maxHRBPM": 190.0,
       "expected": {
         "zoneWeightedMinutes": 1440.0,
-        "strain": 20.969830750678184
-      }
+        "strain": 20.656910274814376
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "two-workouts-same-day-compression-property",
@@ -213,10 +216,11 @@
       "maxHRBPM": 190.0,
       "expected": {
         "dayZoneWeightedMinutes": 300.0,
-        "dayStrain": 15.629687641824887,
-        "sumOfPerWorkoutStrain": 18.958561273343243,
+        "dayStrain": 12.08817024078405,
+        "sumOfPerWorkoutStrain": 13.729994558579573,
         "dayStrainLessThanSum": true
-      }
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "below-lowest-zone-no-contribution",
@@ -262,7 +266,8 @@
       "expected": {
         "zoneWeightedMinutes": 0.0,
         "strain": 0.0
-      }
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "above-highest-zone-clamps",
@@ -307,8 +312,9 @@
       "maxHRBPM": 190.0,
       "expected": {
         "zoneWeightedMinutes": 320.0,
-        "strain": 16.096363939090818
-      }
+        "strain": 12.583140956565707
+      },
+      "maxStepHoldSeconds": 5400
     },
     {
       "id": "single-sample-no-duration",
@@ -350,6 +356,153 @@
       "expected": {
         "zoneWeightedMinutes": 0.0,
         "strain": 0.0
+      },
+      "maxStepHoldSeconds": 5400
+    },
+    {
+      "id": "coverage-gap-clamped-to-max-step-hold",
+      "description": "A 3-hour hole in the HR series (watch off / sampling paused) between two Z4 readings. Step-hold would otherwise credit 180 min at weight 8 (1440 weighted-minutes, a near-max strain out of thin air); the 300s cap credits 5 min instead. Second interval is a real 5 min of Z4. Total = 2 x 5 min x 8 = 80. Spec 6.1, decision 9.6.",
+      "maxStepHoldSeconds": 300,
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 160
+        },
+        {
+          "timestamp": "2026-01-01T10:00:00+00:00",
+          "bpm": 160
+        },
+        {
+          "timestamp": "2026-01-01T10:05:00+00:00",
+          "bpm": 160
+        }
+      ],
+      "expected": {
+        "zoneWeightedMinutes": 80.0,
+        "strain": 4.29094130552445
+      }
+    },
+    {
+      "id": "out-of-order-samples-are-sorted",
+      "description": "The same three readings as moderate-run, shuffled. zoneWeightedMinutes sorts internally, so the result is identical to moderate-run -- PLAN 5's permutation-invariance property. Spec 6.1, decision 9.6.",
+      "maxStepHoldSeconds": 5400,
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:45:00+00:00",
+          "bpm": 160
+        },
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 140
+        },
+        {
+          "timestamp": "2026-01-01T07:30:00+00:00",
+          "bpm": 160
+        }
+      ],
+      "expected": {
+        "zoneWeightedMinutes": 240.0,
+        "strain": 10.421663832531772
+      }
+    },
+    {
+      "id": "bpm-in-configured-zone-gap-resolves-upward",
+      "description": "User-configured zones with a 5bpm hole between Z2 (ends 133) and Z3 (starts 138). A 135bpm reading clears Z2's lower bound but no zone's [lower, upper) -- it resolves to Z2 (weight 2), never to zone 0. 20 min x 2 = 40. Spec 6.1.",
+      "maxStepHoldSeconds": 5400,
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 138.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 135
+        },
+        {
+          "timestamp": "2026-01-01T07:20:00+00:00",
+          "bpm": 135
+        }
+      ],
+      "expected": {
+        "zoneWeightedMinutes": 40.0,
+        "strain": 2.267935709485018
       }
     },
     {
