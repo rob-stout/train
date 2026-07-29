@@ -65,6 +65,7 @@ run_package_tests "Packages/TrainCore" "TrainCore" "platform=watchOS Simulator,i
 run_package_tests "Packages/TrainAlgorithms" "TrainAlgorithms" "platform=iOS Simulator,id=$IOS_SIM_UDID"
 run_package_tests "Packages/TrainMetricViews" "TrainMetricViews" "platform=iOS Simulator,id=$IOS_SIM_UDID"
 run_package_tests "Packages/TrainWorkoutEngine" "TrainWorkoutEngine" "platform=watchOS Simulator,id=$WATCH_SIM_UDID"
+run_package_tests "Packages/TrainStacksKit" "TrainStacksKit" "platform=iOS Simulator,id=$IOS_SIM_UDID"
 
 log "xcodebuild build: Train (iOS scheme, embeds TrainWatch + complications)"
 xcodebuild build -project Train.xcodeproj -scheme Train \

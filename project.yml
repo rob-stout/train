@@ -27,6 +27,8 @@ packages:
     path: Packages/TrainMetricViews
   TrainWorkoutEngine:
     path: Packages/TrainWorkoutEngine
+  TrainStacksKit:
+    path: Packages/TrainStacksKit
 
 targets:
   Train:
@@ -39,6 +41,7 @@ targets:
       - package: TrainCore
       - package: TrainAlgorithms
       - package: TrainMetricViews
+      - package: TrainStacksKit
       - target: TrainWatch
       - target: TrainWatchComplications
     info:
@@ -76,6 +79,7 @@ targets:
       - package: TrainAlgorithms
       - package: TrainMetricViews
       - package: TrainWorkoutEngine
+      - package: TrainStacksKit
     info:
       path: TrainWatch/Info.plist
       properties:
