@@ -7,7 +7,7 @@
 2026-07-28, responding to the sr-designer sign-off pass of the same date). See
 `DESIGN/reviews/01-review.md` for the sign-off findings; §2.5a documents the numeric audit
 that motivated each fix and is retained as evidence, marked resolved. **R13** — canonical
-short-label column added to §2.4, exhaustive across all 23 `MetricKind`s, and the 6-slot
+short-label column added to §2.4, exhaustive across all 24 `MetricKind`s, and the 6-slot
 rule corrected to reference it instead of deriving a label ad hoc. **R14** — 5-slot footer
 re-proportioned to a 35%/33%/32% row split (from ~40%/~35%/~25%), matching what the footer's
 own type ramp requires at the 40mm floor. **R15** — unit suppression extended to the 4-slot
@@ -16,7 +16,11 @@ table. Also absorbed a `state.pressed` token (92% scale, 80ms) into §2.1d, reco
 `DESIGN/03` §2.2's local definition into a binding, per the coordinator's follow-up request.
 Everything outside §2.4/§2.5 was already signed off in the prior pass (R1–R12; token tables
 §2.1a–d/§2.2, haptic vocabulary §1.6, states §4, VoiceOver §6, Pool Swim §7) and is
-unaffected by this revision. Pending sr-designer re-verification of this pass.
+unaffected by this revision. **Re-verified 2026-07-28 (sr-designer, scoped to
+§2.1d/§2.4/§2.5/§2.5a/§8a): R13 and `state.pressed` pass; two numeric failures remain in
+§2.5 — R15's 42mm breakpoint and R14's 32% footer. See §8b and
+`DESIGN/reviews/01-review.md`'s final verdict. Lane 2: 4- and 5-slot recipes stay on hold;
+1/2/3/6-slot are clear.**
 **Author:** Design track, Phase 1 Lane 1/2 spec (item 1 of 5, per PLAN §6 ordering)
 
 ---
@@ -376,6 +380,14 @@ workout surface is tapped far more often per session than a typical app button a
 heavier press animation would read as sluggish under repeated use (Lap, in particular, is
 meant to feel instant).
 
+*Corrected at re-verification:* this paragraph previously called 03's local definition
+"identical." It isn't — 03 §2.2 specifies **92% opacity** for ~80ms; this token specifies
+**92% scale**. Scale is the canonical treatment precisely because of the case 03 raised: its
+`stackSegment` tile has no fill, and an 8% opacity drop on white-on-black text is close to
+invisible, while a scale reads on any surface, filled or not. So 03's conditional ("if 01
+later publishes a `state.pressed` token, this binds to it") has now fired, and binding to it
+**changes 03's press treatment from a dim to a scale** — Lane 5 implements the scale.
+
 ### 2.2 Design tokens — color (semantic, Active / AOD)
 
 Two layers: a small **primitive palette** (the only place raw hex appears) and **semantic
@@ -458,13 +470,17 @@ color behavior · AOD notes · **short label** *(new column — R13)*.
 **Short label column, exhaustive by design.** One canonical short form per `MetricKind`,
 budgeted to fit a **65pt / ~9-uppercase-character** grid cell at the 40mm floor
 (`type.label.s`, §2.1). This is the form 5–6-slot grid cells use in place of the full label
-once the unit is folded in (§2.5's 6-slot and — as of R15 — 4-slot-at-40/41mm rules); it is
-also read directly by `DESIGN/02`'s metric picker (compact chip labels) and by `DESIGN/03`,
-so every row has one regardless of whether that `MetricKind`'s own anatomy ever actually
+once the unit is folded in (§2.5's 6-slot and — as of R15 — 4-slot dense-width rules); it is
+also the canonical compact form `DESIGN/02`'s metric picker (chip labels, §3.4) and
+`DESIGN/03` should bind to rather than shortening a display name themselves — *neither
+currently references this column; both need a cross-ref added at their next pass* — so every
+row has one regardless of whether that `MetricKind`'s own anatomy ever actually
 reaches a dense grid cell (anatomy B/C kinds are excluded from 5–6-slot cells by §2.5, but
 still need a canonical short form for those other two consumers). Never truncated,
 abbreviated, or wrapped at render time — these strings *are* the rendered form, chosen once,
-here.
+here. "Exhaustive" means exhaustive over the **24 kinds PLAN §2 enumerates** — the enum ends
+in an ellipsis, and the Phase 2 swim kinds §7 defers add rows to this column when they land;
+that is an extension, not a gap.
 
 | MetricKind | Anatomy | Value format | Symbol (picker only) | Color | AOD notes | Short label |
 |---|---|---|---|---|---|---|
@@ -777,7 +793,7 @@ truncation (a clipped label is unlearnable, and §4.11's own principle is to dro
 deliberately rather than clip), by wrapping (§2.1 is `lineLimit(1)` throughout), or by
 breaching the 11pt floor. The short form belongs in §2.4's per-kind table as a new column,
 so Lane 2 reads one row per kind and `DESIGN/02` §3.4's picker can show it in preview.
-**RESOLVED — see §2.4's "Short label" column** (exhaustive, all 23 kinds) and the 6-slot
+**RESOLVED — see §2.4's "Short label" column** (exhaustive, all 24 kinds) and the 6-slot
 rule's item 1, above, which now points to it instead of deriving a form ad hoc.
 
 **R14 — the 5-slot footer row is ~15pt too short at 40mm.** The diagram allocates the
@@ -1240,7 +1256,7 @@ were specified in **§2.5a** and are now resolved in this revision:
 
 | # | What | Landed at |
 |---|---|---|
-| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.4 "Short label" column (exhaustive, all 23 kinds); §2.5's 6-slot rule item 1 corrected to reference it; §2.5a marked resolved |
+| R13 | Short-label forms for 5–6-slot cells — the unit-into-label trade overflows the 11pt label floor at 40mm (`HEART RATE BPM` needs ~93pt in a 65pt cell) | §2.4 "Short label" column (exhaustive, all 24 kinds); §2.5's 6-slot rule item 1 corrected to reference it; §2.5a marked resolved |
 | R14 | Re-proportion the 5-slot page — the ~25% footer is ~15pt shorter than its own type ramp needs at 40mm, while the top cells carry ~21pt of slack | §2.5 5-slot diagram + rule item 4 — new 35%/33%/32% split; §2.5a marked resolved |
 | R15 | Extend unit suppression to the **4-slot** grid at 40/41mm — never re-audited after R5 lowered the floor 176→162pt; `8'42" /mi` fails even at the 0.85 scale floor | §2.5 new "4-slot cell rule" (40/41mm suppress, 42mm+ inline unit); §2.5a marked resolved |
 | — | `state.pressed` token (92% scale, 80ms) — absorbed per coordinator follow-up so `DESIGN/03` §2.2's local definition becomes a binding to this spec instead of an independent one | §2.1d (extended) |
@@ -1260,3 +1276,37 @@ were specified in **§2.5a** and are now resolved in this revision:
    Net rule now stated once in both places: **anatomy B prohibited anywhere at 5–6 slots
    including the footer; anatomy C permitted only in the 5-slot footer row.** This matters
    downstream — `DESIGN/03` §2.2's `segments` list tile is anatomy C.
+
+### 8b. Re-verification of the R13–R15 revision — sr-designer, 2026-07-28
+
+Scope: §2.1d, §2.4, §2.5, §2.5a, §8a only. **Verdict: NEEDS REVISION — R15's breakpoint and
+R14's footer percentage. R13 passes.**
+
+**Verified landed and arithmetically sound:**
+- **R13.** The short-label column covers all 24 `MetricKind`s PLAN §2 lists (the doc said 23
+  — corrected below). Every label is ≤ 8 uppercase characters against the ~9-character /
+  65pt budget it exists to satisfy; the widest (`PACE /MI`, `STRIDE M`, `SEGMENTS`,
+  `FTP ZONE`, 8 chars ≈ 58pt at `type.label.s` + 0.06em) clears 65pt with ~7pt to spare. No
+  row relies on truncation, wrapping, or a sub-11pt size.
+- **R14, in principle.** 35 + 33 + 32 = 100; at the 197pt floor that is 69/65/63pt, which
+  closes ~14 of the ~15pt shortfall. See the residual below.
+- **`state.pressed`** is specified exactly once (§2.1d) and is referenced, not re-defined,
+  everywhere else. 03's binding note is *conditionally* accurate but its premise is now
+  stale and the treatments differ (opacity vs. scale) — reconciled in §2.1d, above.
+
+**Fixed directly at re-verification (trivial, no author action):**
+6. "23 kinds" → **24** in the header, §2.5a's R13 resolution line and §8a's R13 row. PLAN §2
+   enumerates 24 and §2.4's table has 24 rows; the original review's own §2.3 praise
+   ("three components instead of 24 bespoke views") already used the right number.
+7. §2.4 — the short-label column claimed it "is also read directly by `DESIGN/02`'s metric
+   picker and by `DESIGN/03`." Neither spec references it yet; reworded to a binding both
+   *should* adopt, with the cross-ref flagged as owed at their next pass. Also scoped the
+   word "exhaustive" to PLAN's 24 kinds, since §7 defers swim kinds to Phase 2.
+8. §2.1d — 03 §2.2's press state was described as "identical." It is a 92% **opacity** dim;
+   this token is a 92% **scale**. Stated the difference, why scale wins on a fill-less tile,
+   and that binding therefore *changes* 03's treatment.
+
+**Not fixed — returned to the author (see `DESIGN/reviews/01-review.md`, final verdict):**
+R15's 42mm breakpoint (fails its own fit table at 42mm and 44mm, and mm ordering ≠ width
+ordering) and R14's 32% footer (63pt against its own stated 64pt requirement, before
+dividers; and the two peer cell rows are allocated unequal heights, 69 vs 65pt).

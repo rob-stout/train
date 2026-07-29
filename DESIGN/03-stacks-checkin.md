@@ -242,13 +242,13 @@ by default.
 - **`[RC-1]` Visual distinction from inert tiles.** The hairline divider +
   "End Segment ⌃" strip is the only thing that separates this tile from a
   normal, non-interactive metric tile on every other workout type. A subtle
-  press state (tile dims to 92% opacity for ~80ms on touch-down) confirms the
-  tap registered before the check-in screen appears. **`[SIGNOFF]`** 01 has no
-  canonical *tile*-press token — its only press state is
-  `surface.raised` → `surface.raised.strong` for the Controls-page buttons
-  (§1.2), which does not apply to a tile with no fill. This document therefore
-  owns the tile-press treatment; if 01 later publishes a `state.pressed` token,
-  this binds to it.
+  press state confirms the tap registered before the check-in screen appears.
+  **`[SIGNOFF — superseded]`** 01 now publishes the canonical `state.pressed`
+  token (§2.1d: **92% scale**, 80ms `.easeOut`) and this tile binds to it.
+  Note the binding *changes* this document's original treatment: 01's
+  re-verification ruled scale over the 92% *opacity* dim previously specified
+  here, because a fill-less tile has nothing to dim — scale reads on glyphs.
+  01 §2.1d owns the treatment; this document no longer defines its own.
 - **`[RC-1]` DESIGN/01 §1.2 amendment — `[SIGNOFF]` APPLIED in 01, no longer
   outstanding.** For Stacks-type workouts the Controls page's **Lap control is
   suppressed** because a segment boundary *is* the lap. 01 §1.2's

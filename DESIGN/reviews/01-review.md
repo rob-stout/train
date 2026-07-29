@@ -7,7 +7,63 @@
 
 ---
 
-## FINAL VERDICT (sign-off pass, sr-designer, 2026-07-28): **NEEDS REVISION — R6 only**
+## FINAL VERDICT (re-verification of the R13–R15 revision, sr-designer, 2026-07-28): **NEEDS REVISION — two numbers in §2.5**
+
+Scoped re-verification of §2.1d / §2.4 / §2.5 / §2.5a / §8a only. **R13 passes.**
+`state.pressed` passes (specified once, §2.1d, with the 03 reconciliation now stated
+accurately). §8a's log matches the document. Two arithmetic failures remain, both narrow and
+both fixable in a single edit each — I have deliberately *not* fixed them myself because
+each changes a design-visible rule, and R15's also changes what `DESIGN/02`'s preview shows
+per device.
+
+**F1 — R15's 4-slot breakpoint is wrong; the rule fails its own fit table at 42mm and 44mm.**
+Using §2.5a's stated method (`canvas width / 2 − 2 × space.sm`), cell content width is 65pt
+at 40mm, 72pt at 41mm, **77.5pt at 42mm**, **76pt at 44mm**, 83pt at 45mm, 88pt at 46mm,
+86.5/89.5pt at Ultra 1/3. The rule's own table puts `8'42"` + `/mi` at **~81pt** inline at
+26pt. So 42mm (77.5) and 44mm (76) do **not** clear it — they fail exactly as 40/41mm do,
+and the rule's claim of "the extra ~25pt of cell width at 42mm" is itself wrong: it is
+~12.5pt by the method the same section defines. Two consequences:
+1. The suppression group is **40 / 41 / 42 / 44mm**, and the inline-unit group is **45mm and
+   above** — the same width-scarcity grouping §2.1b's gutter rule already uses, and which the
+   sign-off pass already had to correct there once. State it as an explicit case list, not as
+   "42mm and above": **44mm (184pt) is narrower than 42mm (187pt)**, so any rule phrased as
+   an mm threshold is wrong on its face, because case size does not order by canvas width.
+2. Even at 45mm the inline unit clears by only ~2pt, and §2.5a's method excludes the gutter
+   (it subtracts the inset but not `space.md`, which costs a further ~6pt at 45mm+). The
+   real-glyph-metrics re-audit §2.5a already owes should settle 45mm specifically before
+   Lane 2 builds the inline-unit branch; if it doesn't hold, suppression is universal for
+   4-slot and the branch disappears, which is a simpler spec, not a worse one.
+
+**F2 — R14's footer is still ~1pt short of its own requirement, and the two peer rows are
+unequal.** 32% × 197 = **63.0pt** against the section's own stated ~64pt need
+(`type.metric.m` ~31pt line + `type.label.s` ~13pt line + 4pt gap + 2 × `space.sm`), before
+the two hairline dividers the 2-slot rule already says are subtracted from row height. The
+15pt gap is 14pt closed, not closed. Separately, 35%/33% allocates the top-two and mid-two
+rows **69pt vs 65pt** for identical content at an identical ramp step — an unexplained 4pt
+asymmetry between peer rows that will read as a mistake in the grid's rhythm.
+**Recommended: 32 / 32 / 36** → 63/63/71pt at the floor: peer rows equal and 5pt above their
+~58pt need, footer 7pt above its ~64pt need with room for dividers. It also encodes the right
+idea — the row carrying the larger ramp step gets the larger share. These percentages hold
+proportionally at the 251/257pt Ultra ceilings (footer 90/92.5pt), where every row simply
+gains centred whitespace; nothing stretches, because content is vertically centred in its row
+and type does not scale with device size, only with Dynamic Type.
+
+**Fixed directly at re-verification (logged in the spec at §8b):** the "23 kinds" count in
+three places → **24** (PLAN §2 enumerates 24; §2.4's table has 24 rows); §2.4's over-claim
+that `DESIGN/02`/`DESIGN/03` already read the short-label column (neither references it —
+now stated as a binding they owe a cross-ref to); the scope of the word "exhaustive" (24
+Phase 1 kinds; §7's Phase 2 swim kinds extend the column); and §2.1d's claim that
+`DESIGN/03` §2.2 defines an "identical" press state — 03's is 92% **opacity**, this token is
+92% **scale**, so binding *changes* 03's treatment, which Lane 5 needs told explicitly.
+
+**Everything else in scope passes.** R13's short-label column is genuinely exhaustive and
+every label fits: all 24 are ≤ 8 uppercase characters against the ~9-character / 65pt budget
+(widest ≈ 58pt). Lane 2 can build the 1/2/3/6-slot recipes now; hold **4- and 5-slot** until
+F1 and F2 land.
+
+---
+
+## Prior verdict (sign-off pass, sr-designer, 2026-07-28): **NEEDS REVISION — R6 only**
 
 **Verified landed:** R1 (§2.1a–d token tables + literal substitutions), R2/R3 (§1.4a AOD
 colour law), R4 (§1.6 haptic vocabulary), R5 (§2.5 eight-row device matrix, verified against
