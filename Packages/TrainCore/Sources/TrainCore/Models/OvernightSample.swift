@@ -48,7 +48,10 @@ public struct OvernightSample: Codable, Sendable {
     public var schemaVersion: Int
     public var date: Date
     public var lnRMSSD: Double?
-    /// nil when `lnRMSSD` is nil; decodes as nil from pre-flag payloads.
+    /// nil when `lnRMSSD` is nil, and decodes as nil from pre-flag payloads.
+    /// Consumers MUST treat `nil` as `.beatToBeat` (algorithm-spec §9.5):
+    /// penalising unflagged rows would retroactively depress the confidence
+    /// of every night persisted before this flag existed.
     public var hrvSource: HRVSource?
     public var rhr: Double?
     public var respiratoryRate: Double?

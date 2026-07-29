@@ -1,7 +1,11 @@
 import Foundation
 
 /// One day's cumulative strain (0–21, WHOOP-style log scale) plus the
-/// per-workout breakdown that sums to it.
+/// per-workout breakdown. The breakdown does NOT sum to `dayStrain`
+/// (algorithm-spec §6.3): log compression is applied once to the day's
+/// total weighted-minutes, so on multi-workout days
+/// `dayStrain < Σ perWorkout` by design — dashboards must not render the
+/// per-workout values as additive shares of the day.
 public struct StrainScore: Codable, Sendable {
     public var schemaVersion: Int
     public var date: Date
