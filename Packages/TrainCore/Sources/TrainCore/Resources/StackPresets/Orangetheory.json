@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "00000000-0000-0000-0000-000000000102",
+  "name": "Orangetheory",
+  "rotationsPerHour": 3,
+  "segments": [
+    { "type": "treadmill" },
+    { "type": "rower" },
+    { "type": "floor" }
+  ],
+  "timingPriors": {
+    "segmentDuration": [900, 1020],
+    "transitionDuration": [180, 300]
+  }
+}

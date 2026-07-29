@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "00000000-0000-0000-0000-000000000101",
+  "name": "Barry's Bootcamp",
+  "rotationsPerHour": 4,
+  "segments": [
+    { "type": "treadmill" },
+    { "type": "floor" },
+    { "type": "treadmill" },
+    { "type": "floor" }
+  ],
+  "timingPriors": {
+    "segmentDuration": [600, 720],
+    "transitionDuration": [180, 300]
+  }
+}
