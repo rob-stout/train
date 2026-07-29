@@ -42,4 +42,22 @@ struct HeroTwoTests {
         let twoSlot = try page([.heartRate, .pace], layoutStyle: .large)
         #expect(GridRecipe.isHeroTwo(twoSlot) == false)
     }
+
+    // Post-merge coverage: TrainCore on main has the real `.heroTwo` case,
+    // closing the gap the type doc above describes.
+
+    @Test func realHeroTwoPageIsRecognized() throws {
+        let heroTwo = try page([.heartRate, .pace, .distance], layoutStyle: .heroTwo)
+        #expect(GridRecipe.isHeroTwo(heroTwo))
+    }
+
+    @Test func heroTwoReflowsToStackedThirdsAtAccessibilitySizes() throws {
+        let heroTwo = try page([.heartRate, .pace, .distance], layoutStyle: .heroTwo)
+        let reflowed = AccessibilityReflow.reflow(heroTwo, dynamicTypeSize: .accessibility1)
+        #expect(reflowed.allSatisfy { $0.layoutStyle == .large })
+        #expect(reflowed.flatMap(\.slots) == [.heartRate, .pace, .distance])
+        // Below accessibility sizes the page passes through untouched.
+        let untouched = AccessibilityReflow.reflow(heroTwo, dynamicTypeSize: .large)
+        #expect(untouched == [heroTwo])
+    }
 }
