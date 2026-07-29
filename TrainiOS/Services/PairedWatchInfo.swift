@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -20,6 +21,13 @@ import Observation
 public final class PairedWatchInfo {
     public private(set) var isPaired: Bool
     public private(set) var deviceModelIdentifier: String?
+    /// The watch's own reported safe-area content canvas
+    /// (`PairedWatchInfoReporter`'s `.settings` payload, `transferUserInfo`,
+    /// PLAN §4's watch→phone reverse channel) — takes priority over
+    /// `deviceModelIdentifier` matching once it arrives, since it's the
+    /// watch's *actual* bounds rather than an inferred case size.
+    public private(set) var reportedCanvasWidthPoints: CGFloat?
+    public private(set) var reportedCanvasHeightPoints: CGFloat?
 
     public init(isPaired: Bool = false, deviceModelIdentifier: String? = nil) {
         self.isPaired = isPaired
@@ -35,7 +43,30 @@ public final class PairedWatchInfo {
         }
     }
 
+    /// Consumes `PairedWatchInfoReporter`'s wire payload (see that type's
+    /// doc comment for the exact JSON shape) once the phone-side
+    /// `WCSessionSyncTransport` receives it over `transferUserInfo`.
+    public nonisolated func updateReportedCanvas(widthPoints: CGFloat, heightPoints: CGFloat) {
+        Task { @MainActor in
+            self.isPaired = true
+            self.reportedCanvasWidthPoints = widthPoints
+            self.reportedCanvasHeightPoints = heightPoints
+        }
+    }
+
     public var canvasSize: WatchCanvasSize {
-        isPaired ? .matching(deviceModelIdentifier: deviceModelIdentifier) : .fallback
+        guard isPaired else { return .fallback }
+        if let width = reportedCanvasWidthPoints, let height = reportedCanvasHeightPoints {
+            return WatchCanvasSize.all.min { lhs, rhs in
+                Self.distance(lhs.size, CGSize(width: width, height: height)) < Self.distance(rhs.size, CGSize(width: width, height: height))
+            } ?? .fallback
+        }
+        return .matching(deviceModelIdentifier: deviceModelIdentifier)
+    }
+
+    private static func distance(_ a: CGSize, _ b: CGSize) -> CGFloat {
+        let dw = a.width - b.width
+        let dh = a.height - b.height
+        return (dw * dw + dh * dh).squareRoot()
     }
 }

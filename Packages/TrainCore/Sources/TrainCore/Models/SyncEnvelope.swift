@@ -7,6 +7,19 @@ public enum SyncPayloadType: String, Codable, Hashable, Sendable {
     case settings
     case stackTemplates
     case segmentCorrections
+    /// Watch → phone, `transferUserInfo`: a just-finished Stacks session's
+    /// `StackSessionState`, keyed by its `HKWorkout` UUID — see
+    /// `CompletedStackSessionPayload`. The phone-side receiver persists it
+    /// via `StackSessionArchive` (Lane 5's `Documents/StackSessions/
+    /// <workout-uuid>.json` contract) so workout-history detail and
+    /// post-workout segment editing work without further glue.
+    case completedStackSession
+    /// Phone → watch, `updateApplicationContext` (the phone is authoritative
+    /// here, same delivery guarantee as `layoutLibrary`): today's persisted
+    /// Recovery %/Strain (T3.4), see `RecoveryStrainScoresPayload`. The
+    /// watch-side receiver mirrors these into its own app-group store so
+    /// `TrainWatchComplications` reads real data instead of fixtures.
+    case recoveryStrainScores
 }
 
 /// The wire format for every phone↔watch sync message (§4). `revision` is

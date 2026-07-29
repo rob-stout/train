@@ -17,7 +17,7 @@ struct LayoutEditorView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var selectedPageIndex = 0
-    @State private var threeSlotArrangement: WatchPreviewCanvas<PlaceholderTileRenderer>.ThreeSlotArrangement = .stackedThirds
+    @State private var threeSlotArrangement: WatchPreviewCanvas<TrainMetricViewsPreviewRenderer>.ThreeSlotArrangement = .stackedThirds
     @State private var isPresentingRename = false
     @State private var renameText = ""
     @State private var pickerTarget: PickerTarget?
@@ -118,7 +118,7 @@ struct LayoutEditorView: View {
                     WatchPreviewCanvas(
                         page: page,
                         canvasSize: canvasSize,
-                        renderer: PlaceholderTileRenderer(),
+                        renderer: TrainMetricViewsPreviewRenderer(),
                         threeSlotArrangement: threeSlotArrangement,
                         interaction: .editable(
                             onTapSlot: { slotIndex in pickerTarget = .slot(pageIndex: index, slotIndex: slotIndex) },
@@ -143,8 +143,8 @@ struct LayoutEditorView: View {
 
             if pages.indices.contains(selectedPageIndex), pages[selectedPageIndex].slots.count == 3 {
                 Picker("Arrangement", selection: $threeSlotArrangement) {
-                    Text("Equal").tag(WatchPreviewCanvas<PlaceholderTileRenderer>.ThreeSlotArrangement.stackedThirds)
-                    Text("Hero").tag(WatchPreviewCanvas<PlaceholderTileRenderer>.ThreeSlotArrangement.heroPlusTwo)
+                    Text("Equal").tag(WatchPreviewCanvas<TrainMetricViewsPreviewRenderer>.ThreeSlotArrangement.stackedThirds)
+                    Text("Hero").tag(WatchPreviewCanvas<TrainMetricViewsPreviewRenderer>.ThreeSlotArrangement.heroPlusTwo)
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 220)

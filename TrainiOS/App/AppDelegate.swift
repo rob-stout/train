@@ -1,10 +1,11 @@
 import UIKit
 
-/// Registers for HealthKit background delivery of overnight recovery
-/// samples on launch. Lane 3 (T3.4) implements the actual
-/// `HKAnchoredObjectQuery` ingestion pipeline this kicks off; this
-/// placeholder just wires the delegate into the app lifecycle so that work
-/// has a home.
+/// Minimal `UIApplicationDelegate` adaptor — only exists because
+/// `HKObserverQuery`/`enableBackgroundDelivery` registration
+/// (`AppEnvironment.registerHealthKitBackgroundDelivery()`, T3.4) needs
+/// `AppEnvironment` to already be constructed, which happens in `TrainApp`'s
+/// `@State`, not here. Registration itself is wired from `TrainApp`'s
+/// `.task` instead — kept in one composition-root place.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,

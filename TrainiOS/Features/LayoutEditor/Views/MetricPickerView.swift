@@ -130,7 +130,7 @@ struct MetricPickerView: View {
             } else {
                 TabView {
                     ForEach(Array(reflowedPages.enumerated()), id: \.offset) { _, page in
-                        WatchPreviewCanvas(page: page, canvasSize: canvasSize, renderer: PlaceholderTileRenderer(), interaction: .readOnly)
+                        WatchPreviewCanvas(page: page, canvasSize: canvasSize, renderer: TrainMetricViewsPreviewRenderer(), interaction: .readOnly)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .always))

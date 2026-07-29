@@ -20,6 +20,11 @@ enum AppGroupStore {
         static let lastWorkoutTypeIsOutdoor = "lastWorkoutTypeIsOutdoor"
         static let lastStackTemplateID = "lastStackTemplateID"
         static let lastStackStartingSegmentIndex = "lastStackStartingSegmentIndex"
+        /// Matches `ComplicationFixtures`' read-side keys exactly (T3.4
+        /// integration note there: "write the real values to these keys,
+        /// not a rebuild of the complications themselves").
+        static let recoveryPercent = "recoveryPercentFixture"
+        static let dailyStrain = "dailyStrainFixture"
     }
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: suiteName) }
@@ -53,5 +58,26 @@ enum AppGroupStore {
             let id = UUID(uuidString: idString)
         else { return nil }
         return (id, defaults.integer(forKey: Key.lastStackStartingSegmentIndex))
+    }
+
+    /// T3.4 mirror: the phone's `RecoveryStrainScoresPayload` push
+    /// (`SyncEnvelope(payloadType: .recoveryStrainScores)`,
+    /// `updateApplicationContext`) lands here so `RecoveryComplication`/
+    /// `StrainComplication` read real data instead of
+    /// `ComplicationFixtures`' placeholders. `nil` clears a value back to
+    /// the "no data yet" cold-start state rather than leaving a stale one.
+    static func recordRecoveryStrainScores(recoveryPercent: Int?, dailyStrain: Double?) {
+        if let recoveryPercent {
+            defaults?.set(recoveryPercent, forKey: Key.recoveryPercent)
+        } else {
+            defaults?.removeObject(forKey: Key.recoveryPercent)
+        }
+        if let dailyStrain {
+            defaults?.set(dailyStrain, forKey: Key.dailyStrain)
+        } else {
+            defaults?.removeObject(forKey: Key.dailyStrain)
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: ComplicationKind.recovery)
+        WidgetCenter.shared.reloadTimelines(ofKind: ComplicationKind.strain)
     }
 }

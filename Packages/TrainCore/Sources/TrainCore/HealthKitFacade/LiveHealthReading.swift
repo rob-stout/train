@@ -59,6 +59,26 @@ public final class LiveHealthReading: HealthReading {
         )
     }
 
+    public func heartRateSamples(from start: Date, to end: Date) async throws -> [TimestampedHeartRate] {
+        let type = try hkQuantityType(.heartRate)
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let samples = try await descriptor.result(for: healthStore)
+        return samples.map { TimestampedHeartRate(date: $0.startDate, bpm: $0.quantity.doubleValue(for: unit)) }
+    }
+
+    public func mostRecentHRVSDNN(before date: Date) async throws -> Double? {
+        try await mostRecentQuantitySample(
+            .heartRateVariabilitySDNN,
+            unit: .secondUnit(with: .milli),
+            before: date
+        )
+    }
+
     private func mostRecentQuantitySample(
         _ identifier: HKQuantityTypeIdentifier,
         unit: HKUnit,

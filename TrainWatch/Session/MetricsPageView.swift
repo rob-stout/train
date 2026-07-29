@@ -1,50 +1,51 @@
 import SwiftUI
 import TrainCore
-import TrainWorkoutEngine
+import TrainMetricViews
+import WatchKit
 
-/// Renders one `MetricPage` — `large` (1–3 slots, stacked full-width rows)
-/// or `mediumGrid` (4+ slots). DESIGN/01 §2.5's exact grid recipes (per-size
-/// type ramp steps, unit suppression at 5–6 slots, R13–R15's still-open fit
-/// audit) are Lane 2's to build against the real token system; this is a
-/// structurally-correct but visually simplified stand-in (see
-/// `PlaceholderMetricTileView`'s doc comment for the seam rationale).
+/// Thin host for Lane 2's `TrainMetricViews.MetricPageView` — resolves the
+/// watch's own canvas size and the AOD/paused/reduce-motion render context
+/// this package needs but doesn't know how to ask WatchKit/SwiftUI for
+/// itself, then hands off. All grid-recipe/tile rendering lives in
+/// `TrainMetricViews`; this file owns none of it.
 struct MetricsPageView: View {
     let page: MetricPage
-    let source: any MetricSource
+    let source: any TrainMetricViews.MetricSource
+    let workoutType: WorkoutTypeID
+    let isStacksSession: Bool
+    let isPaused: Bool
+    var onStackSegmentTap: (() -> Void)?
 
-    private static let gridColumns = [GridItem(.flexible()), GridItem(.flexible())]
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        switch page.layoutStyle {
-        case .large:
-            VStack(spacing: 1) {
-                ForEach(page.slots, id: \.self) { kind in
-                    PlaceholderMetricTileView(kind: kind, source: source)
-                        .frame(maxHeight: .infinity)
-                }
-            }
-        case .mediumGrid:
-            LazyVGrid(columns: Self.gridColumns, spacing: 1) {
-                ForEach(page.slots, id: \.self) { kind in
-                    PlaceholderMetricTileView(kind: kind, source: source)
-                }
-            }
-        case .heroTwo:
-            // Structural stand-in for DESIGN/01's hero+2 (dominant tile over
-            // two half-width tiles); Lane 2's MetricPageView owns the real
-            // 60/40 recipe and replaces this at integration.
-            VStack(spacing: 1) {
-                if let hero = page.slots.first {
-                    PlaceholderMetricTileView(kind: hero, source: source)
-                        .frame(maxHeight: .infinity)
-                }
-                HStack(spacing: 1) {
-                    ForEach(page.slots.dropFirst(), id: \.self) { kind in
-                        PlaceholderMetricTileView(kind: kind, source: source)
-                    }
-                }
-                .frame(maxHeight: .infinity)
-            }
-        }
+        MetricPageView(
+            page: page,
+            source: source,
+            workoutType: workoutType,
+            isStacksSession: isStacksSession,
+            canvas: WatchCanvasResolver.current(),
+            context: TileRenderContext(
+                numeralStyle: .xl, // overridden per-slot internally by MetricPageView's grid recipes
+                isAOD: isLuminanceReduced,
+                isPaused: isPaused,
+                reduceMotion: reduceMotion
+            ),
+            onStackSegmentTap: onStackSegmentTap
+        )
+    }
+}
+
+/// Maps this watch's real screen bounds (`WKInterfaceDevice`) onto Lane 2's
+/// `WatchCanvas` device matrix (DESIGN/01 §2.5) — nearest-width match, since
+/// `WatchCanvas`'s cases are exactly the watchOS-10 case-size rows and a
+/// running device is always one of them.
+enum WatchCanvasResolver {
+    static func current() -> WatchCanvas {
+        let bounds = WKInterfaceDevice.current().screenBounds
+        return WatchCanvas.all.min { lhs, rhs in
+            abs(lhs.width - bounds.width) < abs(rhs.width - bounds.width)
+        } ?? .mm45
     }
 }

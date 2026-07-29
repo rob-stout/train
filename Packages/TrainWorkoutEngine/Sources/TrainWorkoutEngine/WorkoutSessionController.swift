@@ -75,6 +75,23 @@ public final class WorkoutSessionController: WorkoutSessionBackingDelegate {
 
     public let metricsStore: LiveMetricsStore
 
+    /// The same `WorkoutSessionBacking` this controller drives the rest of
+    /// the session through — exposed so a Stacks session's `SegmentDriving`
+    /// adapter (built in the app target; see `CLAUDE.md`'s note that
+    /// `TrainWorkoutEngine` and `TrainStacksKit` deliberately don't depend on
+    /// each other) can begin/end per-station `HKWorkoutActivity`s against the
+    /// one `HKWorkoutSession` this controller already opened, rather than a
+    /// second one.
+    public var sessionBacking: any WorkoutSessionBacking { backing }
+
+    /// Fires at the top of `commitEnd()`, before the `HKWorkoutSession`
+    /// itself tears down — the integration seam a Stacks session's
+    /// `StackSessionEngine.endWorkout()` hooks into (DESIGN/03 RC-2's
+    /// "Controls-page End Workout" path) so its in-flight station is closed
+    /// out and appended to `segmentHistory` before the session it's nested
+    /// inside disappears. `nil`/unset for every non-Stacks session.
+    public var onWillEnd: (() async -> Void)?
+
     private let backing: any WorkoutSessionBacking
     private let recoveryStore: any SessionRecoveryStore
     private let altimeter: (any AltimeterReading)?
@@ -180,6 +197,7 @@ public final class WorkoutSessionController: WorkoutSessionBackingDelegate {
     /// on the Summary screen.
     @discardableResult
     public func commitEnd() async throws -> WorkoutSummary {
+        await onWillEnd?()
         endUndoTask?.cancel()
         endUndoTask = nil
         endUndoDeadline = nil

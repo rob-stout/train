@@ -10,6 +10,12 @@ struct TrainApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(environment: environment)
+                .task {
+                    // T3.4 — harmlessly a no-op until HealthKit read
+                    // authorization is granted (onboarding); safe to run
+                    // unconditionally every launch after that.
+                    environment.registerHealthKitBackgroundDelivery()
+                }
         }
     }
 }

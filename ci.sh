@@ -3,7 +3,10 @@
 #   - xcodebuild build succeeds for both app schemes (Train, TrainWatch) on
 #     iPhone + Watch simulators.
 #   - swift test / xcodebuild test passes for every SPM package
-#     (TrainCore, TrainAlgorithms, TrainMetricViews, TrainWorkoutEngine).
+#     (TrainCore, TrainAlgorithms, TrainMetricViews, TrainWorkoutEngine,
+#     TrainStacksKit), plus each app scheme's own test target (TrainTests,
+#     TrainWatchTests — integration-seam adapters that don't live in any
+#     package).
 #
 # Regenerates the Xcode project from project.yml first (XcodeGen is the
 # source of truth — the .xcodeproj itself isn't committed).
@@ -77,6 +80,10 @@ xcodebuild test -project Train.xcodeproj -scheme Train \
 
 log "xcodebuild build: TrainWatch (watchOS scheme)"
 xcodebuild build -project Train.xcodeproj -scheme TrainWatch \
+  -destination "platform=watchOS Simulator,id=$WATCH_SIM_UDID" | filtered
+
+log "xcodebuild test: TrainWatch (TrainWatchTests — integration-seam adapters)"
+xcodebuild test -project Train.xcodeproj -scheme TrainWatch \
   -destination "platform=watchOS Simulator,id=$WATCH_SIM_UDID" | filtered
 
 log "All Lane 0 verification gates passed."

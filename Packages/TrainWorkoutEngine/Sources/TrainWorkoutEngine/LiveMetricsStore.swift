@@ -3,10 +3,12 @@ import Observation
 import TrainCore
 
 /// `@Observable` publisher of the current value for every `MetricKind` in
-/// the active session — the concrete `MetricSource` (T1.2) that
-/// `WorkoutSessionController` feeds from `HKLiveWorkoutBuilder` statistics
-/// and `CMAltimeter`, and that `TrainMetricViews` (Lane 2) tile renderers
-/// read from at the seam this package's `MetricSource` protocol defines.
+/// the active session (T1.2) — fed by `WorkoutSessionController` from
+/// `HKLiveWorkoutBuilder` statistics and `CMAltimeter`. `TrainMetricViews`
+/// (Lane 2) tile renderers read from this indirectly, through the app
+/// target's `LiveMetricsSourceAdapter`, which conforms this store to
+/// `TrainMetricViews.MetricSource` — the canonical cross-lane protocol this
+/// package deliberately doesn't depend on (kept UI-framework-free).
 ///
 /// Owns three behaviors DESIGN/01 assigns to "whatever's behind the tile,"
 /// not to the tile itself:
@@ -21,7 +23,7 @@ import TrainCore
 ///   latest `heartRate`/`cyclingPower` scalar + the user's `HRZoneConfig`
 ///   whenever either updates, rather than requiring a second live feed.
 @Observable
-public final class LiveMetricsStore: MetricSource, @unchecked Sendable {
+public final class LiveMetricsStore: @unchecked Sendable {
     private var values: [MetricKind: MetricValue] = [:]
     private var lastUpdated: [MetricKind: Date] = [:]
     private let now: () -> Date
@@ -35,7 +37,7 @@ public final class LiveMetricsStore: MetricSource, @unchecked Sendable {
         self.now = now
     }
 
-    // MARK: - MetricSource
+    // MARK: - Reading (the app target's `LiveMetricsSourceAdapter` wraps this to conform to `TrainMetricViews.MetricSource`)
 
     public func value(for kind: MetricKind) -> MetricValue? {
         guard let stored = values[kind] else { return nil }

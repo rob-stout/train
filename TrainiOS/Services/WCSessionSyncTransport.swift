@@ -12,6 +12,14 @@ public final class WCSessionSyncTransport: NSObject, SyncTransport, @unchecked S
     /// `WCSession` reports it, for `WatchCanvasSize.matching(...)`.
     public let pairedWatchInfo: PairedWatchInfo
 
+    /// Fired on the main actor whenever an envelope arrives via
+    /// `transferUserInfo` (the watch→phone reverse channel, PLAN §4) —
+    /// completed Stacks sessions and the watch's reported canvas size.
+    /// `AppEnvironment` routes these to `StackSessionArchive`/
+    /// `PairedWatchInfo` respectively; this transport only decodes the
+    /// envelope, never the payload inside it.
+    public var onUserInfoReceived: (@Sendable (SyncEnvelope) -> Void)?
+
     private let session: WCSession?
 
     /// `pairedWatchInfo` has no default — it's `@MainActor`-isolated, so the
@@ -67,5 +75,13 @@ extension WCSessionSyncTransport: WCSessionDelegate {
 
     public func sessionWatchStateDidChange(_ session: WCSession) {
         pairedWatchInfo.update(isPaired: session.isPaired, deviceModelIdentifier: nil)
+    }
+
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard
+            let data = userInfo["envelope"] as? Data,
+            let envelope = try? TrainCoreCoding.decoder.decode(SyncEnvelope.self, from: data)
+        else { return }
+        onUserInfoReceived?(envelope)
     }
 }

@@ -146,6 +146,30 @@ targets:
         SKIP_INSTALL: "YES"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
+  TrainWatchTests:
+    # Integration-seam unit tests for the app-target adapters that don't
+    # live in any SPM package: `LiveMetricsSourceAdapter`/
+    # `StacksMetricSourceAdapter` (TrainWorkoutEngine.MetricValue →
+    # TrainMetricViews.MetricValue) and `WorkoutSessionBackingSegmentDriving`
+    # (TrainWorkoutEngine.WorkoutSessionBacking → TrainStacksKit.SegmentDriving).
+    type: bundle.unit-test
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: TrainWatchTests
+    dependencies:
+      - target: TrainWatch
+      - package: TrainCore
+      - package: TrainWorkoutEngine
+      - package: TrainStacksKit
+      - package: TrainMetricViews
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp.tests
+        SDKROOT: watchos
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: YES
+
   TrainWatchComplications:
     type: app-extension
     platform: watchOS
@@ -193,3 +217,5 @@ schemes:
     test:
       config: Debug
       gatherCoverageData: true
+      targets:
+        - TrainWatchTests

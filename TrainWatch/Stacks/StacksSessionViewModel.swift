@@ -49,6 +49,12 @@ final class StacksSessionViewModel {
 
     var currentStationStart: Date? { engine.currentStationStart }
 
+    /// The engine's full persisted state — the workout-summary handoff
+    /// (`RootView`'s `onEnded`) reads this once the session ends to relay
+    /// the completed session to the phone (`CompletedStackSessionPayload`,
+    /// PLAN §4's watch→phone reverse channel).
+    var sessionState: StackSessionState { engine.state }
+
     /// Full timeline so far (real stations + transitions), for the segments
     /// list tile (§2.2) and the "Different" picker's visited-station
     /// ordering (§5.1).

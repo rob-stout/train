@@ -64,7 +64,7 @@ public actor SyncCoordinator {
         switch envelope.payloadType {
         case .layoutLibrary:
             currentLayoutLibrary = try TrainCoreCoding.decoder.decode(LayoutLibrary.self, from: envelope.payload)
-        case .settings, .stackTemplates, .segmentCorrections:
+        case .settings, .stackTemplates, .segmentCorrections, .completedStackSession, .recoveryStrainScores:
             // Decoding/applying these payload types is the owning lane's
             // responsibility (Lane 4 settings, Lane 5 Stacks); the
             // coordinator's contract here is just the staleness gate below.
