@@ -21,15 +21,33 @@ against the exact same files.** A vector is only added or changed alongside
 a change to `docs/algorithm-spec.md` — the spec and the vectors are the
 acceptance test, never code alone (PLAN §5).
 
-## Structure (populated by Lane 3, T3.1-T3.3)
+## Structure
 
-- `rmssd/` — beat-to-beat interval lists → lnRMSSD, including artifact/gap cases.
-- `baselines/` — sample sequences → rolling mean/SD, including cold-start windows.
-- `recovery/` — overnight sample + baseline → recovery percent/band/confidence,
-  including nominal, missing-input, and cold-start cases.
-- `strain/` — synthetic HR-zone time traces → day strain, including the
-  log-scale compression property.
-- `sleep/` — sleep-stage sequences → need/debt/performance sequences.
+- `rmssd/rmssd-vectors.json` — beat-to-beat interval lists → lnRMSSD,
+  including artifact/gap/pervasive-artifact cases (7 cases).
+- `baselines/baseline-vectors.json` — sample sequences → rolling mean/SD,
+  including cold-start (single-sample) and window-boundary cases (5 cases).
+- `recovery/recovery-vectors.json` — overnight sample + baselines →
+  recovery percent/band/confidence, including nominal, missing-input,
+  cold-start, and extreme (strongly green/red) cases (6 cases).
+- `strain/strain-vectors.json` — synthetic HR-zone time traces → zone-
+  weighted-minutes + strain, including the log-scale compression property
+  (day strain vs. sum of per-workout strain) and zone-boundary clamping
+  (8 cases).
+- `sleep/sleep-vectors.json` — sleep-stage sequences → need/debt/performance,
+  including a 3-night compounding-debt sequence, need-ceiling/debt-cap
+  clamping, oversleep performance-cap, and bedtime-rounding cases (7 night
+  cases + 2 bedtime cases).
+- `backtest/` — a synthetic 21-day fixture + schema doc for the T3.5
+  back-test harness (`Sources/BackTestHarness`), demonstrating the full
+  daily pipeline end-to-end (not itself a golden-vector acceptance file —
+  see its own README).
+
+Each vector file is `{ "schemaVersion": Int, "description": String,
+"cases": [...] }`; every case carries an `id` and `description` (the "why",
+so a Kotlin port author or a future reviewer doesn't have to reverse-engineer
+intent from numbers alone) plus the exact input/expected-output shape that
+category's pure function takes/returns, per `docs/algorithm-spec.md`.
 
 ## Contract rules
 

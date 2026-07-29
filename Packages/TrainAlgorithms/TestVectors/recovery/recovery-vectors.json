@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden vectors for Recovery.score(...) -- docs/algorithm-spec.md section 5.",
+  "cases": [
+    {
+      "id": "nominal-good-night",
+      "description": "All 4 inputs present, all baselines settled; lnRMSSD/RHR/sleep above baseline, resp. rate close to baseline -- expect green.",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": 14.0,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 86.52969480479717,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "missing-respiratory-rate",
+      "description": "Respiratory rate never recorded (no baseline at all) -- weight reweighted across the remaining 3 inputs, confidence reduced by the dropped weight.",
+      "sample": {
+        "lnRMSSD": 3.3,
+        "rhr": 52.0,
+        "respiratoryRate": null,
+        "sleepPerformance": 92.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": null,
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 89.09031788043869,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 0.9
+      }
+    },
+    {
+      "id": "cold-start-day-one",
+      "description": "Day 1: every baseline is the single just-recorded value (sd undefined -> 0), so every z-score is 0 -- percent lands exactly at the logistic midpoint (50), band yellow, confidence at the day-1 floor.",
+      "sample": {
+        "lnRMSSD": 3.1,
+        "rhr": 55.0,
+        "respiratoryRate": 14.0,
+        "sleepPerformance": 85.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "respiratoryRate": {
+          "mean": 14.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 0.0,
+          "sampleCount": 1
+        }
+      },
+      "expected": {
+        "percent": 50.0,
+        "band": "yellow",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 0.2
+      }
+    },
+    {
+      "id": "nothing-recorded",
+      "description": "Zero inputs and zero baselines -- neutral 50%/yellow/zero-confidence result, never crashes (PLAN missing-data property).",
+      "sample": {
+        "lnRMSSD": null,
+        "rhr": null,
+        "respiratoryRate": null,
+        "sleepPerformance": null
+      },
+      "baselines": {
+        "lnRMSSD": null,
+        "rhr": null,
+        "respiratoryRate": null,
+        "sleepPerformance": null
+      },
+      "expected": {
+        "percent": 50.0,
+        "band": "yellow",
+        "inputsUsed": [],
+        "confidence": 0.0
+      }
+    },
+    {
+      "id": "strongly-compromised-night",
+      "description": "lnRMSSD well below baseline, RHR well above, resp. rate far off, sleep performance poor -- expect red.",
+      "sample": {
+        "lnRMSSD": 2.7,
+        "rhr": 64.0,
+        "respiratoryRate": 17.5,
+        "sleepPerformance": 55.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 0.597012141752097,
+        "band": "red",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    },
+    {
+      "id": "strongly-recovered-night",
+      "description": "lnRMSSD well above baseline, RHR well below, resp. rate at baseline, sleep performance excellent -- expect solidly green.",
+      "sample": {
+        "lnRMSSD": 3.55,
+        "rhr": 48.0,
+        "respiratoryRate": 14.1,
+        "sleepPerformance": 98.0
+      },
+      "baselines": {
+        "lnRMSSD": {
+          "mean": 3.1,
+          "sd": 0.1,
+          "sampleCount": 20
+        },
+        "rhr": {
+          "mean": 55.0,
+          "sd": 2.0,
+          "sampleCount": 40
+        },
+        "respiratoryRate": {
+          "mean": 14.2,
+          "sd": 0.8,
+          "sampleCount": 40
+        },
+        "sleepPerformance": {
+          "mean": 85.0,
+          "sd": 6.0,
+          "sampleCount": 20
+        }
+      },
+      "expected": {
+        "percent": 98.5006035276984,
+        "band": "green",
+        "inputsUsed": [
+          "lnRMSSD",
+          "respiratoryRate",
+          "rhr",
+          "sleepPerformance"
+        ],
+        "confidence": 1.0
+      }
+    }
+  ]
+}

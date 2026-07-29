@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden vectors for Strain.zoneWeightedMinutes/strain/dailyStrainTarget -- docs/algorithm-spec.md section 6.",
+  "cases": [
+    {
+      "id": "light-day",
+      "description": "30 min at 100bpm (Z1) + 20 min at 120bpm (Z2), maxHR 190 -- low weighted-minutes, low strain.",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 100
+        },
+        {
+          "timestamp": "2026-01-01T07:30:00+00:00",
+          "bpm": 120
+        },
+        {
+          "timestamp": "2026-01-01T07:50:00+00:00",
+          "bpm": 120
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 70.0,
+        "strain": 5.723119310490045
+      }
+    },
+    {
+      "id": "moderate-run",
+      "description": "30 min at 140bpm (Z3) + 15 min at 160bpm (Z4) -- 240 zone-weighted-minutes, moderate-high strain (spec 8.3 worked example).",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 140
+        },
+        {
+          "timestamp": "2026-01-01T07:30:00+00:00",
+          "bpm": 160
+        },
+        {
+          "timestamp": "2026-01-01T07:45:00+00:00",
+          "bpm": 160
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 240.0,
+        "strain": 13.94586939397759
+      }
+    },
+    {
+      "id": "max-effort-saturation",
+      "description": "90 min at 178bpm (Z5) -- 1440 zone-weighted-minutes, strain saturates near the 21 cap without reaching it exactly.",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 178
+        },
+        {
+          "timestamp": "2026-01-01T08:30:00+00:00",
+          "bpm": 178
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 1440.0,
+        "strain": 20.969830750678184
+      }
+    },
+    {
+      "id": "two-workouts-same-day-compression-property",
+      "description": "Two workouts on the same day: per-workout strain is each computed independently (as if the only activity that day), day strain compresses the SUMMED weighted-minutes once. dayStrain is expected to be LESS than perWorkoutA + perWorkoutB (spec 6.3) -- this is the log-scale-compression property test vector.",
+      "workoutA": {
+        "samples": [
+          {
+            "timestamp": "2026-01-01T07:00:00+00:00",
+            "bpm": 120
+          },
+          {
+            "timestamp": "2026-01-01T07:30:00+00:00",
+            "bpm": 120
+          }
+        ],
+        "zoneWeightedMinutes": 60.0,
+        "strain": 5.012691879365652
+      },
+      "workoutB": {
+        "samples": [
+          {
+            "timestamp": "2026-01-01T10:00:00+00:00",
+            "bpm": 140
+          },
+          {
+            "timestamp": "2026-01-01T10:30:00+00:00",
+            "bpm": 160
+          },
+          {
+            "timestamp": "2026-01-01T10:45:00+00:00",
+            "bpm": 160
+          }
+        ],
+        "zoneWeightedMinutes": 240.0,
+        "strain": 13.94586939397759
+      },
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "dayZoneWeightedMinutes": 300.0,
+        "dayStrain": 15.629687641824887,
+        "sumOfPerWorkoutStrain": 18.958561273343243,
+        "dayStrainLessThanSum": true
+      }
+    },
+    {
+      "id": "below-lowest-zone-no-contribution",
+      "description": "20 min at 80bpm, below Z1's lower bound (95bpm at maxHR 190) -- zone 0, contributes nothing to strain.",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 80
+        },
+        {
+          "timestamp": "2026-01-01T07:20:00+00:00",
+          "bpm": 80
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 0.0,
+        "strain": 0.0
+      }
+    },
+    {
+      "id": "above-highest-zone-clamps",
+      "description": "20 min at 250bpm, above every configured zone's upper bound -- clamps to Z5's weight (16), doesn't fall off the table.",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 250
+        },
+        {
+          "timestamp": "2026-01-01T07:20:00+00:00",
+          "bpm": 250
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 320.0,
+        "strain": 16.096363939090818
+      }
+    },
+    {
+      "id": "single-sample-no-duration",
+      "description": "A single HR sample has no following interval to integrate -- zoneWeightedMinutes is 0, strain is 0, never crashes.",
+      "samples": [
+        {
+          "timestamp": "2026-01-01T07:00:00+00:00",
+          "bpm": 140
+        }
+      ],
+      "zones": [
+        {
+          "number": 1,
+          "lowerBoundBPM": 95.0,
+          "upperBoundBPM": 114.0
+        },
+        {
+          "number": 2,
+          "lowerBoundBPM": 114.0,
+          "upperBoundBPM": 133.0
+        },
+        {
+          "number": 3,
+          "lowerBoundBPM": 133.0,
+          "upperBoundBPM": 152.0
+        },
+        {
+          "number": 4,
+          "lowerBoundBPM": 152.0,
+          "upperBoundBPM": 171.0
+        },
+        {
+          "number": 5,
+          "lowerBoundBPM": 171.0,
+          "upperBoundBPM": 285.0
+        }
+      ],
+      "maxHRBPM": 190.0,
+      "expected": {
+        "zoneWeightedMinutes": 0.0,
+        "strain": 0.0
+      }
+    },
+    {
+      "id": "daily-strain-target-by-band",
+      "description": "Recovery-adjusted daily strain target ranges, spec 6.4 (open decision 9.3).",
+      "expected": {
+        "green": {
+          "lowerBound": 12.0,
+          "upperBound": 18.0
+        },
+        "yellow": {
+          "lowerBound": 8.0,
+          "upperBound": 13.0
+        },
+        "red": {
+          "lowerBound": 0.0,
+          "upperBound": 8.0
+        }
+      }
+    }
+  ]
+}
