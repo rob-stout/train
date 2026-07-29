@@ -181,7 +181,9 @@ All Codable, versioned with `schemaVersion: Int`.
 - `ScreenLayout`: `id, name, pages: [MetricPage], isStarterTemplate: Bool`.
 - `LayoutAssignment`: `workoutTypeID (HKWorkoutActivityType raw + indoor/outdoor flag) →
   layoutID`, plus `overriddenAt` timestamp to preserve per-type overrides on later bulk
-  applies.
+  applies. Semantics (sr-designer ruling, DESIGN/reviews/02-review.md R2): a single
+  per-type write sets `overriddenAt = now`; a bulk apply sets it `nil`; `!= nil` means
+  "a human chose this type deliberately" and later bulk applies never pre-check it.
 - `LayoutLibrary`: the syncable aggregate — `layouts: [ScreenLayout],
   assignments: [LayoutAssignment], revision: Int, updatedAt: Date`. **Revision counter is
   the sync conflict token (§4).**
