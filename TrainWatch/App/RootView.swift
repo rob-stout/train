@@ -77,7 +77,7 @@ struct RootView: View {
             }
 
         case .resumePrompt(let recovered):
-            ResumeSessionView(recovered: recovered) {
+            GenericResumeSessionView(recovered: recovered) {
                 isStacksSession = false // Stacks resume detail is Lane 5's StackSessionState; T1.1 only recovers the generic session.
                 route = .session(isStacksSession: false)
             } onEndInstead: {
@@ -142,7 +142,7 @@ struct RootView: View {
 }
 
 /// DESIGN/03 §5.4 crash-recovery resume screen.
-private struct ResumeSessionView: View {
+private struct GenericResumeSessionView: View {
     let recovered: RecoveredSession
     let onResume: () -> Void
     let onEndInstead: () -> Void
