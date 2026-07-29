@@ -15,6 +15,17 @@ import TrainCore
 /// Structural availability filtering (§4.3 condition 1) happens here: a
 /// kind that fails `MetricKind.isAvailable` for the active workout is
 /// omitted and the page re-flows, never reaching `MetricSource`.
+///
+/// **3-slot "hero + 2" alternate** (§2.5 line ~582, `MetricPage.LayoutStyle
+/// .heroTwo` on main): dominant tile on top, two half-width tiles below —
+/// see `heroTwoGrid`/`GridRecipe.isHeroTwo`. This worktree's `TrainCore`
+/// checkout predates the `.heroTwo` case landing on main, so the selector
+/// matches on `layoutStyle.rawValue` rather than the case literal (see
+/// `GridRecipe.heroTwoRawValue`'s doc comment) — compiles today, keeps
+/// working unchanged post-merge, no follow-up edit required. Reflows to
+/// stacked-thirds at `.accessibility1`+ (`AccessibilityReflow`, same spirit
+/// as R7's 5–6-slot reflow — a dominant 60%-height tile doesn't have the
+/// headroom accessibility-scaled text needs).
 public struct MetricPageView: View {
     var page: MetricPage
     var source: any MetricSource
@@ -72,7 +83,11 @@ public struct MetricPageView: View {
         case 2:
             stacked(slots, numeralStyle: .xl, size: size)
         case 3:
-            stacked(slots, numeralStyle: .l, size: size)
+            if GridRecipe.isHeroTwo(page) {
+                heroTwoGrid(slots, size: size)
+            } else {
+                stacked(slots, numeralStyle: .l, size: size)
+            }
         case 4:
             fourSlotGrid(slots, size: size)
         case 5:
@@ -95,6 +110,35 @@ public struct MetricPageView: View {
                 }
             }
         }
+    }
+
+    // MARK: - 3 slot — "hero + 2" alternate (§2.5, editor-offered alongside stacked-thirds)
+
+    /// Dominant tile on top (60% of canvas height, `type.metric.xl`), two
+    /// half-width tiles below (40% height, `type.metric.m`) sharing a
+    /// vertical divider — the diagram's "Hero + 2" variant, §2.5 line ~582.
+    /// Honors the same state/AOD/accessibility treatment as every other
+    /// recipe (`tile(...)` routes through the same `MetricView` dispatcher +
+    /// `TileRenderContext`, nothing bespoke here).
+    private func heroTwoGrid(_ slots: [MetricKind], size: CGSize) -> some View {
+        let heroHeight = size.height * 0.60
+        let bottomHeight = size.height - heroHeight
+        let bottomWidth = (size.width - DesignTokens.tileInset) / 2 // hairline vertical divider width budget
+
+        return VStack(spacing: 0) {
+            tile(slots[0], numeralStyle: .xl, useShortLabel: false)
+                .frame(width: size.width, height: heroHeight)
+            Divider().overlay(DesignTokens.strokeDivider(isAOD: context.isAOD))
+            HStack(spacing: 0) {
+                tile(slots[1], numeralStyle: .m, useShortLabel: false)
+                    .frame(width: bottomWidth, height: bottomHeight)
+                Divider().overlay(DesignTokens.strokeDivider(isAOD: context.isAOD))
+                tile(slots[2], numeralStyle: .m, useShortLabel: false)
+                    .frame(width: bottomWidth, height: bottomHeight)
+            }
+            .frame(width: size.width, height: bottomHeight)
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     // MARK: - 4 slot — 2×2 grid

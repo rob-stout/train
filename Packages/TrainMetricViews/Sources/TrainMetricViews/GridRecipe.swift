@@ -68,6 +68,29 @@ public enum GridRecipe {
         case .c: return isFooterRow && slotCount == 5
         }
     }
+
+    // MARK: - 3-slot "hero + 2" alternate (DESIGN/01 §2.5, ~line 582)
+
+    /// `MetricPage.LayoutStyle.heroTwo`'s raw wire value. **Why matched by
+    /// string, not the enum case:** this branch was built against a
+    /// worktree checkout of `TrainCore` whose `MetricPage.LayoutStyle` still
+    /// only has `.large`/`.mediumGrid` — main added `.heroTwo` in a commit
+    /// this worktree branched before. `LayoutStyle` is a `String`-backed
+    /// `RawRepresentable` enum, so matching on `layoutStyle.rawValue ==
+    /// "heroTwo"` compiles today (no reference to a case this copy of
+    /// TrainCore doesn't declare) *and* keeps working unchanged once merged
+    /// on main where the real case exists — Swift's default
+    /// `RawRepresentable` synthesis gives `.heroTwo` the raw value
+    /// `"heroTwo"`, so this isn't a guess, it's the actual wire value the
+    /// case will have. No follow-up edit needed post-merge.
+    public static let heroTwoRawValue = "heroTwo"
+
+    /// Whether `page` should render via the hero+2 recipe rather than
+    /// stacked-thirds — valid only for 3-slot pages (mirrors TrainCore's own
+    /// `.heroTwo` constraint, "valid only when `slots.count == 3`").
+    public static func isHeroTwo(_ page: MetricPage) -> Bool {
+        page.slots.count == 3 && page.layoutStyle.rawValue == heroTwoRawValue
+    }
 }
 
 /// Which of the three tile shapes (§2.3) a `MetricKind` renders as. Fixed
