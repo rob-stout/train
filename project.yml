@@ -24,7 +24,7 @@ settings:
     # over a higher one, so 0.1.0 is unusable however much it fits a pre-release
     # scheme. Never move this backwards.
     MARKETING_VERSION: "1.0.1"
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "5"
 
 packages:
   TrainCore:
