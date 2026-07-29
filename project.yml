@@ -13,7 +13,10 @@ configs:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    DEVELOPMENT_TEAM: ""
+    # Program team (App Groups + HealthKit distribution). The personal team
+    # VJKRVGGNXV silently strips entitlements — never use it for distribution
+    # (lesson learned on Hopscotch).
+    DEVELOPMENT_TEAM: "RPDDQP7KZ5"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
