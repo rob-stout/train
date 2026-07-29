@@ -51,6 +51,9 @@ targets:
       properties:
         CFBundleDisplayName: Train
         UILaunchScreen: {}
+        # Only OS-provided encryption (TLS/HealthKit) — export-compliance
+        # exempt; answers the App Store Connect encryption dialog per build.
+        ITSAppUsesNonExemptEncryption: false
         NSHealthShareUsageDescription: >-
           Train reads your heart rate, HRV, sleep, and workout data from
           Health to power your recovery score, strain, and workout history.
@@ -109,6 +112,7 @@ targets:
       properties:
         CFBundleDisplayName: Train
         WKApplication: true
+        ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: com.robstout.train
         WKBackgroundModes:
           - workout-processing
