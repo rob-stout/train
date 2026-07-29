@@ -50,6 +50,12 @@ targets:
       path: TrainiOS/Info.plist
       properties:
         CFBundleDisplayName: Train
+        # Declared here, not left to XcodeGen's defaults: these files are
+        # generated from this block on every `xcodegen generate`, so a manual
+        # edit to Info.plist is silently reverted (that's how the ffde252 fix
+        # was lost in 423e926, re-stamping every upload 1.0(1)).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         # Only OS-provided encryption (TLS/HealthKit) — export-compliance
         # exempt; answers the App Store Connect encryption dialog per build.
@@ -111,6 +117,10 @@ targets:
       path: TrainWatch/Info.plist
       properties:
         CFBundleDisplayName: Train
+        # Must match the iOS app's version/build exactly — a mismatch is a
+        # hard App Store validation failure for an embedded watch app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: com.robstout.train
@@ -124,7 +134,13 @@ targets:
         NSLocationWhenInUseUsageDescription: >-
           Train uses your location during outdoor workouts to record pace,
           distance, and your route.
-        WKRunsIndependentlyOfCompanionApp: true
+        # false = dependent companion app: the watch app installs automatically
+        # alongside the iPhone app instead of being a separate opt-in install.
+        # Was true, which declares the watch app independently installable and
+        # stops it riding down with the phone app — the reason it never showed
+        # up on the wrist. Revisit if we ever want a standalone Watch App Store
+        # listing (the watch app does not require the phone at runtime).
+        WKRunsIndependentlyOfCompanionApp: false
         CFBundleURLTypes:
           - CFBundleURLName: com.robstout.train.deeplink
             CFBundleURLSchemes:
@@ -182,6 +198,8 @@ targets:
       path: TrainWatchComplications/Info.plist
       properties:
         CFBundleDisplayName: Train Complications
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
