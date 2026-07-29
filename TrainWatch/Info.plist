@@ -18,12 +18,25 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.robstout.train.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>train</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Train reads your heart rate and workout data to power live metrics, recovery-aware start screens, and Stacks segments.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Train saves the workouts you record on your wrist to Health.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Train uses your location during outdoor workouts to record pace, distance, and your route.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

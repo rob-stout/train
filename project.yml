@@ -108,11 +108,20 @@ targets:
           metrics, recovery-aware start screens, and Stacks segments.
         NSHealthUpdateUsageDescription: >-
           Train saves the workouts you record on your wrist to Health.
+        NSLocationWhenInUseUsageDescription: >-
+          Train uses your location during outdoor workouts to record pace,
+          distance, and your route.
         WKRunsIndependentlyOfCompanionApp: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.robstout.train.deeplink
+            CFBundleURLSchemes:
+              - train
     entitlements:
       path: TrainWatch/TrainWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.com.robstout.train
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp
@@ -137,7 +146,9 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TrainWatchComplicationsBundle
     entitlements:
       path: TrainWatchComplications/TrainWatchComplications.entitlements
-      properties: {}
+      properties:
+        com.apple.security.application-groups:
+          - group.com.robstout.train
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.watchkitapp.complications
