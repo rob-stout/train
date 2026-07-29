@@ -1,22 +1,60 @@
 import SwiftUI
 import TrainCore
 
-/// Placeholder root view. Replaced by Lane 4's app shell + onboarding flow.
+/// Root view (T4.1) — gates onboarding, then shows the tab shell. Tab
+/// structure per DESIGN/02's D6 ruling: Dashboard · History · Stacks ·
+/// Screens · Settings.
 struct ContentView: View {
+    let environment: AppEnvironment
+
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "figure.run")
-                .font(.system(size: 48))
-            Text("Train")
-                .font(.title.bold())
-            Text("Schema v\(TrainCoreSchema.current)")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        Group {
+            if environment.onboardingState.isComplete {
+                RootTabView(environment: environment)
+            } else {
+                OnboardingView(
+                    healthReading: environment.healthReading,
+                    workoutWriting: environment.workoutWriting,
+                    hrZoneStore: environment.hrZoneStore
+                ) {
+                    environment.onboardingState.markComplete()
+                }
+            }
         }
-        .padding()
+    }
+}
+
+struct RootTabView: View {
+    let environment: AppEnvironment
+
+    var body: some View {
+        TabView {
+            DashboardView(scoreProvider: environment.scoreProvider)
+                .tabItem { Label("Dashboard", systemImage: "gauge.with.dots.needle.67percent") }
+
+            WorkoutHistoryListView(provider: environment.workoutHistoryProvider)
+                .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
+
+            StacksPlaceholderView()
+                .tabItem { Label("Stacks", systemImage: "square.stack.3d.up") }
+
+            ScreensLibraryView(
+                store: environment.layoutLibraryStore,
+                promptTracker: environment.bulkApplyPromptTracker,
+                canvasSize: environment.syncTransport.pairedWatchInfo.canvasSize
+            )
+            .tabItem { Label("Screens", systemImage: "applewatch") }
+
+            SettingsView(
+                healthReading: environment.healthReading,
+                workoutWriting: environment.workoutWriting,
+                hrZoneStore: environment.hrZoneStore
+            )
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
     }
 }
 
 #Preview {
-    ContentView()
+    ContentView(environment: AppEnvironment())
 }

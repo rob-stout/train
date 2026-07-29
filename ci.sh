@@ -70,6 +70,10 @@ log "xcodebuild build: Train (iOS scheme, embeds TrainWatch + complications)"
 xcodebuild build -project Train.xcodeproj -scheme Train \
   -destination "platform=iOS Simulator,id=$IOS_SIM_UDID" | filtered
 
+log "xcodebuild test: Train (TrainTests — Lane 4 bulk-apply semantics etc.)"
+xcodebuild test -project Train.xcodeproj -scheme Train \
+  -destination "platform=iOS Simulator,id=$IOS_SIM_UDID" | filtered
+
 log "xcodebuild build: TrainWatch (watchOS scheme)"
 xcodebuild build -project Train.xcodeproj -scheme TrainWatch \
   -destination "platform=watchOS Simulator,id=$WATCH_SIM_UDID" | filtered

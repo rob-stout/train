@@ -65,6 +65,25 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: "NO"
         TARGETED_DEVICE_FAMILY: "1"
 
+  TrainTests:
+    # Lane 4 unit tests (bulk-apply semantics, structural reflow, prompt
+    # tracker) — pure-Swift logic tested directly against TrainCore models
+    # per PLAN's gate. Lives outside TrainiOS/ the same way TrainCoreTests
+    # lives outside TrainCore/Sources: a test target's sources are
+    # necessarily a sibling of the target under test, not nested inside it.
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: TrainiOSTests
+    dependencies:
+      - target: Train
+      - package: TrainCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.robstout.train.tests
+        GENERATE_INFOPLIST_FILE: YES
+
   TrainWatch:
     type: application
     platform: watchOS
@@ -136,6 +155,8 @@ schemes:
     test:
       config: Debug
       gatherCoverageData: true
+      targets:
+        - TrainTests
   TrainWatch:
     build:
       targets:
