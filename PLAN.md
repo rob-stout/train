@@ -440,6 +440,38 @@ permission strings/App Review 5.1.x checklist done; Rob one-week live wear test 
 recovery scores compared daily against Athlytic/WHOOP, screen configurator used in
 anger, one more live class. Exit = Phase 2 (auto-detect on collected correction data).
 
+**On-device gate note — build 3 (2026-07-28, TestFlight build 2 regression fix).**
+Build 2 froze on iPhone at onboarding's "Connect to Health": `OnboardingView`
+called `HealthReading.requestAuthorization()` then `WorkoutWriting
+.requestAuthorization()` back to back — two `HKHealthStore.requestAuthorization`
+calls on the same store, a known iOS hang trap on the second call. Fixed by
+consolidating both facades' read/share sets into one call behind a new
+`HealthKitAuthorizing` protocol (`Packages/TrainCore/Sources/TrainCore/
+HealthKitFacade/HealthKitAuthorizing.swift`); `OnboardingView` and
+`HealthKitPermissionView` (Settings) now call it exclusively. **Build 3 must
+verify on Rob's physical iPhone:**
+- Fresh install (Health permissions reset in Settings → Privacy → Health →
+  Train, or a fresh simulator/device): tapping "Connect to Health" shows
+  **exactly one** system sheet (combined read + share), resolves promptly,
+  and advances to the HR-zone step — does not spin.
+- Deny path: denying still resolves (no hang) and surfaces
+  `authorizationError` in the UI rather than spinning forever.
+- Relaunch after already answering (either allow or deny): onboarding's
+  Health step is skipped automatically (`isAuthorizationDetermined`), no
+  re-prompt.
+- Settings → Health Permissions "Re-request" button: single sheet, same
+  behavior, label flips to "Re-request Health Access" once determined.
+- Watch app first-run: sanity-checked in code — `TrainWatch` never calls
+  `HKHealthStore.requestAuthorization` explicitly at all (no
+  `TrainWorkoutEngine`/`RootView` call site found); the only HK prompt on
+  the watch is HealthKit's own implicit first-use sheet from
+  `HKWorkoutSession.startActivity`/`HKLiveWorkoutBuilder.beginCollection`
+  when a workout is first started, which is a single call, not the doubled
+  pattern above — **not affected**, no fix needed there. (Pre-existing,
+  out-of-scope gap: the watch has no explicit pre-permission screen, so a
+  denial there isn't surfaced with dedicated UI — flagged for a later pass,
+  not this bug.)
+
 ### 8. Verification summary (retained)
 
 - Recovery: back-test against Rob's historical HealthKit data; compare with

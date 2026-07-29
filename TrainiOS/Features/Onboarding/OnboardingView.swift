@@ -1,12 +1,13 @@
 import SwiftUI
 import TrainCore
 
-/// T4.1 onboarding: HealthKit permission (facade-backed, so it's testable
-/// with `MockHealthReading`/`MockWorkoutWriting` even though this view
-/// itself talks to the live facades) + an initial HR-zone method choice.
+/// T4.1 onboarding: HealthKit permission (facade-backed via
+/// `HealthKitAuthorizing`'s single combined request — see its doc comment
+/// for the TestFlight build 2 "Connect to Health" freeze this replaced;
+/// testable with `MockHealthKitAuthorizing`) + an initial HR-zone method
+/// choice.
 struct OnboardingView: View {
-    let healthReading: HealthReading
-    let workoutWriting: WorkoutWriting
+    let healthKitAuthorizing: HealthKitAuthorizing
     let hrZoneStore: HRZoneConfigStore
     let onComplete: () -> Void
 
@@ -78,6 +79,15 @@ struct OnboardingView: View {
             .buttonStyle(.borderedProminent)
             .disabled(isRequestingAuthorization)
         }
+        // Relaunch after the sheet was already answered (either app run):
+        // skip straight past this step rather than re-prompting — HealthKit
+        // won't show the sheet again anyway, and staying here just looks
+        // broken.
+        .task {
+            if healthKitAuthorizing.isAuthorizationDetermined {
+                step = .zones
+            }
+        }
     }
 
     private var zonesView: some View {
@@ -112,8 +122,13 @@ struct OnboardingView: View {
         isRequestingAuthorization = true
         defer { isRequestingAuthorization = false }
         do {
-            try await healthReading.requestAuthorization()
-            try await workoutWriting.requestAuthorization()
+            // Exactly one `HKHealthStore.requestAuthorization` call, exactly
+            // one system sheet — see `HealthKitAuthorizing`'s doc comment.
+            // Calling `HealthReading` and `WorkoutWriting`'s own
+            // `requestAuthorization()` back to back here is what froze
+            // "Connect to Health" on TestFlight build 2; don't reintroduce it.
+            try await healthKitAuthorizing.requestAuthorization()
+            authorizationError = nil
             step = .zones
         } catch {
             authorizationError = error

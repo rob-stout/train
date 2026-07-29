@@ -3,11 +3,13 @@ import TrainCore
 
 /// Facade-backed permission re-request screen (T4.1) — lets the user
 /// re-trigger the system Health prompt if they skipped/denied it during
-/// onboarding. Talks only to `HealthReading`/`WorkoutWriting`, so it's
-/// testable with `MockHealthReading`/`MockWorkoutWriting`.
+/// onboarding. Talks only to `HealthKitAuthorizing`'s single combined
+/// request (see that protocol's doc comment: calling `HealthReading`'s and
+/// `WorkoutWriting`'s own `requestAuthorization()` back to back was the
+/// TestFlight build 2 "Connect to Health" freeze), so it's testable with
+/// `MockHealthKitAuthorizing`.
 struct HealthKitPermissionView: View {
-    let healthReading: HealthReading
-    let workoutWriting: WorkoutWriting
+    let healthKitAuthorizing: HealthKitAuthorizing
 
     @State private var isRequesting = false
     @State private var error: Error?
@@ -42,14 +44,16 @@ struct HealthKitPermissionView: View {
             }
         }
         .navigationTitle("Health Permissions")
+        .onAppear {
+            didRequest = healthKitAuthorizing.isAuthorizationDetermined
+        }
     }
 
     private func requestAuthorization() async {
         isRequesting = true
         defer { isRequesting = false }
         do {
-            try await healthReading.requestAuthorization()
-            try await workoutWriting.requestAuthorization()
+            try await healthKitAuthorizing.requestAuthorization()
             didRequest = true
             error = nil
         } catch {

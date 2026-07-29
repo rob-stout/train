@@ -2,8 +2,7 @@ import SwiftUI
 import TrainCore
 
 struct SettingsView: View {
-    let healthReading: HealthReading
-    let workoutWriting: WorkoutWriting
+    let healthKitAuthorizing: HealthKitAuthorizing
     let hrZoneStore: HRZoneConfigStore
 
     var body: some View {
@@ -16,7 +15,7 @@ struct SettingsView: View {
                 }
                 Section("Health") {
                     NavigationLink("Health Permissions") {
-                        HealthKitPermissionView(healthReading: healthReading, workoutWriting: workoutWriting)
+                        HealthKitPermissionView(healthKitAuthorizing: healthKitAuthorizing)
                     }
                 }
                 Section("Notifications") {

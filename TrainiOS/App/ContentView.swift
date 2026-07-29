@@ -13,8 +13,7 @@ struct ContentView: View {
                 RootTabView(environment: environment)
             } else {
                 OnboardingView(
-                    healthReading: environment.healthReading,
-                    workoutWriting: environment.workoutWriting,
+                    healthKitAuthorizing: environment.healthKitAuthorizing,
                     hrZoneStore: environment.hrZoneStore
                 ) {
                     environment.onboardingState.markComplete()
@@ -35,7 +34,7 @@ struct RootTabView: View {
             WorkoutHistoryListView(provider: environment.workoutHistoryProvider)
                 .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
 
-            StacksPlaceholderView()
+            StackTemplateListView(store: StackTemplateStore(localStore: environment.stacksLocalStore))
                 .tabItem { Label("Stacks", systemImage: "square.stack.3d.up") }
 
             ScreensLibraryView(
@@ -46,8 +45,7 @@ struct RootTabView: View {
             .tabItem { Label("Screens", systemImage: "applewatch") }
 
             SettingsView(
-                healthReading: environment.healthReading,
-                workoutWriting: environment.workoutWriting,
+                healthKitAuthorizing: environment.healthKitAuthorizing,
                 hrZoneStore: environment.hrZoneStore
             )
             .tabItem { Label("Settings", systemImage: "gearshape") }
