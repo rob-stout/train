@@ -18,3 +18,6 @@ Packages/*/.swiftpm/
 # macOS
 .DS_Store
 .claude/worktrees/
+
+# Tooling residue
+.playwright-mcp/
