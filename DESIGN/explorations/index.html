@@ -1,0 +1,263 @@
+<title>Train — Design Explorations Index</title>
+<style>
+  :root{
+    --bg:#0A0A0A; --panel:#141416; --panel-2:#1B1B1E;
+    --line:rgba(255,255,255,0.12); --line-strong:rgba(255,255,255,0.20);
+    --fg:#FFFFFF; --fg-2:#98989D; --fg-3:#6E6E73;
+    --green:#30D158; --yellow:#FFD60A; --orange:#FF9F0A; --red:#FF453A;
+    --blue:#0A84FF; --teal:#40C8E0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:32px 24px 96px}
+  header.top{border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:32px}
+  .eyebrow{font:600 12px/1 -apple-system,system-ui,sans-serif; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--teal); margin-bottom:12px}
+  h1{font:600 40px/1.1 -apple-system,system-ui,sans-serif; margin:0 0 12px; letter-spacing:-0.02em}
+  .sub{color:var(--fg-2); max-width:68ch; margin:0}
+  h2{font:600 24px/1.2 -apple-system,system-ui,sans-serif; margin:48px 0 8px; letter-spacing:-0.01em}
+  h2:first-of-type{margin-top:40px}
+  .sec-note{color:var(--fg-2); margin:0 0 20px; max-width:70ch; font-size:15px}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px}
+  a.card{
+    display:block; text-decoration:none; color:inherit; background:var(--panel);
+    border:1px solid var(--line); border-radius:10px; padding:20px;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  a.card:hover{background:var(--panel-2); border-color:var(--line-strong); transform:translateY(-2px)}
+  .card .tag{font:600 11px/1 -apple-system,system-ui,sans-serif; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--fg-3); margin-bottom:10px}
+  .card h3{font:600 19px/1.25 -apple-system,system-ui,sans-serif; margin:0 0 8px}
+  .card p{margin:0 0 12px; color:var(--fg-2); font-size:14.5px; line-height:1.5}
+  .card .meta{font-size:13px; color:var(--fg-3); border-top:1px solid var(--line); padding-top:10px}
+  .card .meta b{color:var(--fg-2); font-weight:600}
+  .doc{background:transparent; border-style:dashed}
+  .findings{background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:4px 24px 8px; margin:20px 0 0}
+  .findings h4{font:600 16px/1.3 -apple-system,system-ui,sans-serif; margin:20px 0 6px}
+  .findings p{margin:0 0 16px; color:var(--fg-2); font-size:15px}
+  .findings p.last{margin-bottom:20px}
+  .pill{display:inline-block; font:600 11px/1 -apple-system,system-ui,sans-serif;
+    letter-spacing:.05em; text-transform:uppercase; padding:5px 9px; border-radius:6px; margin-right:6px}
+  .pill.stop{background:rgba(255,69,58,0.15); color:var(--red)}
+  .pill.warn{background:rgba(255,214,10,0.15); color:var(--yellow)}
+  .pill.ok{background:rgba(48,209,88,0.15); color:var(--green)}
+  .pill.info{background:rgba(64,200,224,0.15); color:var(--teal)}
+  table{width:100%; border-collapse:collapse; margin:16px 0 8px; font-size:14.5px}
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{font:600 12px/1.2 -apple-system,system-ui,sans-serif; letter-spacing:.05em;
+    text-transform:uppercase; color:var(--fg-3); white-space:nowrap}
+  td b{font-weight:600}
+  code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(255,255,255,0.08); padding:2px 6px; border-radius:4px; color:var(--teal)}
+  .decision{border-left:3px solid var(--teal); padding:2px 0 2px 18px; margin:18px 0}
+  .decision h4{font:600 16px/1.3 -apple-system,system-ui,sans-serif; margin:0 0 6px}
+  .decision p{margin:0; color:var(--fg-2); font-size:15px}
+  footer{margin-top:64px; padding-top:20px; border-top:1px solid var(--line);
+    color:var(--fg-3); font-size:13px}
+  @media (max-width:600px){ h1{font-size:30px} .wrap{padding:24px 16px 64px} }
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Train · Design Track</div>
+  <h1>Whoop parity — research &amp; design explorations</h1>
+  <p class="sub">Competitive research on Whoop's health features and Advanced Labs, a PubMed evidence
+  library for in-app insights, an audit of Apple's watch complications, and three HTML galleries
+  exploring how all of it could look on watch and phone. Nothing here is built yet — these exist so
+  we can pick directions before <code>DESIGN/04-dashboard.md</code> and
+  <code>DESIGN/05-notifications-complications.md</code> get written.</p>
+</header>
+
+<h2>Start here — the three galleries</h2>
+<p class="sec-note">Each is a self-contained page. Mockups are drawn at true pixel size: watch at
+40mm (162×197, our binding fit floor) and larger cases where the fit is contested, phone at 393pt.
+All use the shipped design tokens — no invented colors or sizes.</p>
+
+<div class="cards">
+  <a class="card" href="a-metric-displays/index.html">
+    <div class="tag">Gallery A</div>
+    <h3>Metric displays</h3>
+    <p>Every display category Whoop ships — recovery, strain, sleep, HRV/RHR, vitals, stress,
+    Train Age, blood pressure, VO₂ max, hormonal, journal, weekly — three variations each,
+    on watch and phone.</p>
+    <div class="meta"><b>22 categories × 3 variations.</b> Closes with a collected 40mm-failure table.</div>
+  </a>
+
+  <a class="card" href="b-insights-flows/index.html">
+    <div class="tag">Gallery B</div>
+    <h3>Insight integration flows</h3>
+    <p>Three ways to surface research-backed insights so they feel time-relevant, discoverable and
+    trustworthy: a morning card stack, a "why this score" drawer, and a Monday narrative report.</p>
+    <div class="meta"><b>3 flows × 6 phone screens + watch touchpoints.</b> Ends with a scoring matrix.</div>
+  </a>
+
+  <a class="card" href="c-complications/index.html">
+    <div class="tag">Gallery C</div>
+    <h3>Complications &amp; the lego grid</h3>
+    <p>Three glanceable variations per complication in both fullColor and accented rendering, plus
+    the 3×3 lego layout system — 1:1, 1:3 and 2:2 spans composing an in-app watch dashboard.</p>
+    <div class="meta"><b>10 complications + 5 compositions.</b> Includes the 40mm fit verdict.</div>
+  </a>
+</div>
+
+<h2>The research behind them</h2>
+<p class="sec-note">Markdown, in <code>DESIGN/research/</code>. The evidence library is the one to
+skim if you only read one — it's what makes the insight flows defensible.</p>
+
+<div class="cards">
+  <a class="card doc" href="../research/whoop-feature-audit.md">
+    <div class="tag">Research</div>
+    <h3>Whoop feature audit</h3>
+    <p>24 features: what's tracked, how it's displayed, where it lives, and what sensor data it
+    needs — with a Train feasibility gap table.</p>
+    <div class="meta">497 lines · source URLs per feature</div>
+  </a>
+
+  <a class="card doc" href="../research/insights-evidence-library.md">
+    <div class="tag">Research</div>
+    <h3>Insights evidence library</h3>
+    <p>23 physiology topics, each with verified PubMed citations, a plain-language takeaway, the
+    app insight it could power, and an A/B/C evidence grade.</p>
+    <div class="meta">828 lines · <b>73 verified citations</b> · spot-checked live</div>
+  </a>
+
+  <a class="card doc" href="../research/complications-audit.md">
+    <div class="tag">Research</div>
+    <h3>Complications audit</h3>
+    <p>Apple's built-in health/fitness complications vs. our four, plus the WidgetKit API
+    constraints any design must satisfy.</p>
+    <div class="meta">306 lines · watchOS 26 verified</div>
+  </a>
+
+  <a class="card doc" href="../research/advanced-labs-gap-analysis.md">
+    <div class="tag">Research</div>
+    <h3>Advanced Labs gap analysis</h3>
+    <p>What Whoop's blood-panel product does, what Train's buildable equivalent is, and a
+    prioritized backlog — plus what we should deliberately not build.</p>
+    <div class="meta">242 lines · effort in Claude-hours + Rob-hours</div>
+  </a>
+</div>
+
+<h2>What the research changed</h2>
+<div class="findings">
+
+  <h4><span class="pill stop">Constraint</span> A recovery score cannot authorize training</h4>
+  <p>The Bellenger meta-analysis (PMID 26888648, <i>Sports Medicine</i> 2016 — verified live) found
+  HRV rises in <b>both</b> well-adapted and functionally overreached athletes. The same number means
+  opposite things. So our copy can observe ("18% below your 30-day baseline") but never permit
+  ("you're ready to push"). Our shipped <code>RecoveryBand.guidance</code> strings are on the wrong
+  side of this line — compliant replacements are mocked in Galleries A and B.</p>
+
+  <h4><span class="pill warn">Correction</span> Recovery does not decompose into percentage points</h4>
+  <p>The blend is additive in z-space, then passed through a logistic map, so per-input
+  "percentage points" don't sum to the score. Leave-one-out error is 2.8% near 50% but
+  <b>over 20% at the extremes</b> — exactly the days a user wants the explanation. Attribution has
+  to be drawn in signed weighted-z ("SD from baseline"), not points. Two related facts any spec must
+  honor: respiratory rate only ever penalizes (it can never contribute positively, and sits at zero
+  on a normal night), and RHR is sign-flipped.</p>
+
+  <h4><span class="pill warn">For Lane 3</span> The recovery model is HRV-dominated, and yellow is two days in three</h4>
+  <p>Drawing the attribution bar honestly exposed a calibration question. Because respiratory rate
+  can only ever subtract, the positive weight available is 0.35 (RHR + sleep) against HRV's 0.55.
+  With HRV one SD below baseline, a <i>perfect</i> night on everything else still tops out around
+  54% — green is unreachable. And green needs HRV roughly 1.5 SD above baseline even when all else
+  sits at baseline. Simulating normally-distributed inputs gives <b>15.7% green, 65.5% yellow, 18.8%
+  red</b>, with the score never leaving the 9.5–90.2% range. Two consequences: the app says
+  "Moderate effort today" about two days in three, and a 68% is really an ~87th-percentile day
+  rather than a mildly good one. Neither is obviously wrong — but both should be a deliberate
+  choice, and the weights were presumably tuned for RMSSD while we're feeding the model noisier
+  SDNN.</p>
+
+  <h4><span class="pill info">Opportunity</span> Sleep regularity beats sleep duration</h4>
+  <p>Regularity out-predicts duration for mortality (Windred 2024, PMID 37738616 — verified live;
+  Cribb 2023, PMID 37995126). Implementing Harvard's validated Sleep Regularity Index rather than a
+  proprietary consistency window gives us better citation footing for free, and it's a genuinely
+  counterintuitive insight — the kind worth leading with.</p>
+
+  <h4><span class="pill info">Opportunity</span> VO₂ max is our best-evidenced metric and it's free</h4>
+  <p>It has the strongest evidence base in the entire library and HealthKit hands it to us at no
+  cost — yet Whoop buries it as an opt-in tile while leading with Recovery, whose composite form
+  nobody has validated. That's an open positioning gap.</p>
+
+  <h4><span class="pill stop">Reality</span> Three Whoop categories are out of reach</h4>
+  <p>Continuous daytime stress (Apple Watch gives no continuous daytime HRV), Blood Pressure
+  Insights (no PPG waveform access, ever), and lean body mass for a Healthspan-style score (needs a
+  smart scale — the other 8 of 9 inputs we can get). Gallery A designs these anyway, each badged
+  with its data dependency, so they're explicit decisions rather than silent gaps.</p>
+
+  <h4><span class="pill ok">Finding</span> The lego grid works at 40mm — but a 1:1 cell isn't a metric tile</h4>
+  <p class="last">Cells are 48.7 × 60.3pt, clearing Apple's 44pt touch floor on both axes. But the
+  1:1 content box is 32.7 × 44.3pt, which fits a two-digit numeral <i>or</i> a four-character label,
+  not both — "68%" doesn't fit at standard inset and "11.4" doesn't fit at any inset. DESIGN/01's
+  short-label column was budgeted for a 65pt cell and is 13pt too wide for this one. Designing at a
+  bigger watch doesn't rescue it: the constraint holds at every size below 49mm.</p>
+</div>
+
+<h2>Decisions I need from you</h2>
+<p class="sec-note">Ordered by how much downstream work each unblocks. The galleries argue a
+position on each; these are the ones where the call is genuinely yours.</p>
+
+<div class="decision">
+  <h4>1. Do we change the shipped recovery guidance copy?</h4>
+  <p>"Good day to push." authorizes training on a signal that can't authorize it. But the big green
+  number is most of the daily-open motivation — this is a product bet, not only an ethics call.</p>
+</div>
+
+<div class="decision">
+  <h4>2. Does Recovery keep a single headline number at all?</h4>
+  <p>No paper validates a composite consumer recovery score against next-day performance. If honest
+  decomposition is the trustworthy move, the drawer may eventually eat the number it explains.</p>
+</div>
+
+<div class="decision">
+  <h4>3. Which insight flow — and do we want a daily cadence?</h4>
+  <p>The designer recommends the "why this score" drawer first, because it's the only direction
+  where the observe-don't-permit rule is enforced by layout rather than by copy discipline. It also
+  costs no notification permission, which we only get to ask for once.</p>
+</div>
+
+<div class="decision">
+  <h4>4. Micro-labels or glyphs in a 1:1 cell?</h4>
+  <p>Four characters can't honestly name most metrics, so the gallery uses glyphs — at a real cost
+  to VoiceOver and to icons the user hasn't learned yet.</p>
+</div>
+
+<div class="decision">
+  <h4>5. Add <code>metric.xs = 17</code> to the type ramp?</h4>
+  <p>Needed for decimals at 1:1 and two complication variants. Worth adding centrally once rather
+  than letting three surfaces improvise their own.</p>
+</div>
+
+<div class="decision">
+  <h4>6. Do we ship a "Train Age" at all — and if so, which one?</h4>
+  <p>Whoop backs theirs with the Buck Institute; ours would be a regression. It also collides with
+  VO₂-max-as-fitness-age — two "age" numbers is one too many.</p>
+</div>
+
+<h2>Where this goes next</h2>
+<div class="scroll">
+<table>
+  <tr><th>Then</th><th>What</th><th>Depends on</th></tr>
+  <tr><td><b>Spec</b></td><td><code>DESIGN/04-dashboard.md</code> — the real phone dashboard, replacing today's placeholder</td><td>Decisions 1, 2, 3</td></tr>
+  <tr><td><b>Spec</b></td><td><code>DESIGN/05-notifications-complications.md</code> — complications + the watch dashboard grid</td><td>Decisions 4, 5</td></tr>
+  <tr><td><b>Quick win</b></td><td>Rebuild <code>accessoryRectangular</code> — it's also our Smart Stack card and today shows a nearly empty rectangle</td><td>Nothing — ship it</td></tr>
+  <tr><td><b>Quick win</b></td><td>Make strain-vs-target the default Strain rendering instead of absolute 0–21</td><td>Nothing — ship it</td></tr>
+  <tr><td><b>Lane 3</b></td><td>Revisit recovery weights &amp; band thresholds — HRV dominance, the 65% yellow rate, SDNN vs RMSSD tuning</td><td>Backtest harness</td></tr>
+  <tr><td><b>Later</b></td><td>Biomarkers via HealthKit clinical records (FHIR) + local store</td><td>Dashboard shipping first</td></tr>
+</table>
+</div>
+
+<footer>
+  Train design track · galleries are static HTML, fully self-contained, no external assets.
+  Research docs are markdown in <code>DESIGN/research/</code>.
+  Every PMID cited traces to the evidence library; a sample was verified live against PubMed.
+</footer>
+
+</div>

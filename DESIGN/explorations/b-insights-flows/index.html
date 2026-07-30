@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train — Insight Integration Flow Explorations</title>
+<style>
+:root{
+  /* ---- shipped tokens (DesignTokens.swift) ---- */
+  --surface-bg:#000000;
+  --surface-raised:rgba(255,255,255,0.12);
+  --surface-raised-strong:rgba(255,255,255,0.18);
+  --stroke-divider:rgba(255,255,255,0.12);
+  --text-primary:#FFFFFF;
+  --text-secondary:#98989D;
+  --text-tertiary:#6E6E73;
+  --semantic-neutral:#8E8E93;
+  --semantic-info:#0A84FF;
+  --semantic-success:#30D158;
+  --semantic-caution:#FFD60A;
+  --semantic-warning:#FF9F0A;
+  --semantic-critical:#FF453A;
+  --accent-brand:#40C8E0;
+  /* ---- gallery chrome only (never inside a device canvas) ---- */
+  --page:#0A0A0A;
+  --panel:#141416;
+  --panel-2:#1B1B1E;
+  --hair:rgba(255,255,255,0.09);
+}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{
+  margin:0;background:var(--page);color:var(--text-primary);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent-brand)}
+h1,h2,h3,h4{line-height:1.2;margin:0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+
+/* ---------------- gallery chrome ---------------- */
+nav{
+  position:sticky;top:0;z-index:50;background:rgba(10,10,10,0.92);
+  backdrop-filter:blur(20px);border-bottom:1px solid var(--hair);
+}
+nav .navin{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav .brand{font-weight:600;letter-spacing:-0.01em;margin-right:12px;font-size:14px}
+nav .brand span{color:var(--accent-brand)}
+nav a{
+  color:var(--text-secondary);text-decoration:none;font-size:12.5px;font-weight:500;
+  padding:6px 11px;border-radius:10px;white-space:nowrap;
+}
+nav a:hover{background:var(--panel-2);color:var(--text-primary)}
+main{max-width:1240px;margin:0 auto;padding:0 24px 120px}
+section{padding-top:56px}
+.eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;
+  color:var(--accent-brand);margin-bottom:10px;
+}
+h1{font-size:38px;font-weight:640;letter-spacing:-0.025em;margin-bottom:14px}
+h2{font-size:27px;font-weight:640;letter-spacing:-0.02em;margin-bottom:10px}
+h3{font-size:18px;font-weight:620;letter-spacing:-0.01em;margin:32px 0 10px}
+h4{font-size:13px;font-weight:640;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-secondary);margin:26px 0 10px}
+p{margin:0 0 12px;color:#D6D6D8;max-width:78ch}
+p.lede{font-size:17px;color:#E4E4E6;max-width:76ch}
+.muted{color:var(--text-secondary)}
+hr.rule{border:0;border-top:1px solid var(--hair);margin:44px 0 0}
+
+.card{background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:20px 22px;margin:16px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:11px;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-secondary);font-weight:600}
+td.num{font-variant-numeric:tabular-nums;text-align:center}
+.tablewrap{overflow-x:auto}
+
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--hair);color:var(--text-secondary)}
+.pill.good{color:var(--semantic-success);border-color:rgba(48,209,88,.4)}
+.pill.warn{color:var(--semantic-warning);border-color:rgba(255,159,10,.4)}
+.pill.bad{color:var(--semantic-critical);border-color:rgba(255,69,58,.4)}
+.pill.info{color:var(--semantic-info);border-color:rgba(10,132,255,.4)}
+
+.callout{border-left:3px solid var(--accent-brand);background:var(--panel);padding:14px 18px;border-radius:0 12px 12px 0;margin:16px 0}
+.callout.danger{border-left-color:var(--semantic-critical)}
+.callout.warn{border-left-color:var(--semantic-caution)}
+.callout h4{margin-top:0}
+
+.do{color:var(--semantic-success)}
+.dont{color:var(--semantic-critical)}
+.copyrow{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;margin:7px 0;font-size:14px}
+.copyrow .g{font-weight:700}
+.strike{text-decoration:line-through;text-decoration-color:rgba(255,69,58,.7);color:var(--text-secondary)}
+
+/* ---------------- flow strips ---------------- */
+.strip{
+  display:flex;gap:30px;overflow-x:auto;padding:10px 4px 22px;
+  scrollbar-color:#2A2A2E transparent;
+}
+.strip::-webkit-scrollbar{height:10px}
+.strip::-webkit-scrollbar-thumb{background:#2A2A2E;border-radius:999px}
+.step{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;width:393px}
+.step.wwide{width:auto}
+.stepcap{margin-top:12px;width:393px}
+.stepcap .n{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:0.08em;
+  color:#000;background:var(--accent-brand);border-radius:999px;padding:2px 8px;margin-right:8px;
+}
+.stepcap .t{font-size:13.5px;font-weight:600}
+.stepcap .s{font-size:12px;color:var(--text-secondary);margin-top:4px;display:block;line-height:1.45}
+.stepcap .surf{font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-tertiary);margin-top:5px;display:block}
+.arrowcol{flex:0 0 auto;align-self:center;color:var(--text-tertiary);font-size:20px;padding-bottom:60px}
+
+/* ---------------- iPhone canvas ---------------- */
+.phone{
+  width:393px;height:852px;background:var(--surface-bg);border-radius:46px;
+  border:1px solid rgba(255,255,255,0.14);position:relative;overflow:hidden;flex:0 0 auto;
+}
+.phone .safe{position:absolute;inset:0;display:flex;flex-direction:column}
+.statusbar{height:54px;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;
+  font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.statusbar .rt{display:flex;gap:5px;align-items:center;color:var(--text-primary);font-size:11px}
+.notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:33px;background:#000;border-radius:999px;border:1px solid rgba(255,255,255,0.10)}
+.body{flex:1 1 auto;overflow:hidden;padding:0 16px}
+.navbar{padding:6px 0 10px;display:flex;align-items:baseline;justify-content:space-between}
+.navbar .lg{font-size:32px;font-weight:680;letter-spacing:-0.03em}
+.navbar .act{font-size:15px;color:var(--accent-brand);font-weight:500}
+.tabbar{
+  flex:0 0 auto;height:83px;border-top:1px solid var(--stroke-divider);
+  display:flex;align-items:flex-start;padding-top:9px;
+}
+.tabbar .tab{flex:1;text-align:center;color:var(--text-tertiary);font-size:10px;font-weight:500;letter-spacing:0.01em}
+.tabbar .tab svg{display:block;margin:0 auto 3px}
+.tabbar .tab.on{color:var(--accent-brand)}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:139px;height:5px;border-radius:3px;background:rgba(255,255,255,0.3)}
+
+/* in-canvas primitives — bound to tokens */
+.t-label{font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-secondary)}
+.t-label-s{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-secondary)}
+.t-cap{font-size:13px;color:var(--text-secondary);line-height:1.4}
+.t-cap-s{font-size:11px;font-weight:500;color:var(--text-tertiary);line-height:1.4}
+.t-body{font-size:16px;line-height:1.42;color:var(--text-primary)}
+.t-body-2{font-size:16px;line-height:1.45;color:#D6D6D8}
+.t-title{font-size:20px;font-weight:640;letter-spacing:-0.01em}
+.metric{font-family:-apple-system,"SF Compact Rounded","SF Pro Rounded",system-ui;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.m-hero{font-size:56px}.m-xl{font-size:40px}.m-l{font-size:32px}.m-m{font-size:26px}.m-s{font-size:21px}
+.unit{font-size:15px;font-weight:500;color:var(--text-secondary);font-family:-apple-system,system-ui}
+.tile{background:var(--surface-raised);border-radius:6px;padding:8px}
+.row{background:var(--surface-raised);border-radius:10px;padding:12px 14px}
+.divider{height:1px;background:var(--stroke-divider);margin:12px 0}
+
+/* evidence grade badge — shape + letter + word, never colour alone */
+.grade{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 6px;border-radius:999px;
+  border:1px solid var(--stroke-divider);background:rgba(255,255,255,0.06)}
+.grade .bars{display:flex;gap:2px;align-items:flex-end;height:11px}
+.grade .bars i{width:3px;border-radius:1px;background:var(--text-tertiary);display:block}
+.grade .bars i:nth-child(1){height:5px}
+.grade .bars i:nth-child(2){height:8px}
+.grade .bars i:nth-child(3){height:11px}
+.grade.a .bars i{background:var(--text-primary)}
+.grade.b .bars i:nth-child(1),.grade.b .bars i:nth-child(2){background:var(--text-primary)}
+.grade.c .bars i:nth-child(1){background:var(--text-primary)}
+.grade .gl{font-size:11px;font-weight:700;letter-spacing:0.04em}
+.grade .gw{font-size:11px;font-weight:500;color:var(--text-secondary);letter-spacing:0.02em}
+
+.chip{display:inline-block;font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.10);color:var(--text-secondary)}
+
+/* watch canvases (true content-canvas px) */
+.watchset{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.watchcase{padding:14px;background:#0F0F11;border-radius:44px;border:1px solid rgba(255,255,255,0.13);display:inline-block}
+.wc{background:#000;border-radius:34px;overflow:hidden;position:relative}
+.wc.w40{width:162px;height:197px}
+.wc.w49{width:211px;height:257px}
+.wpad{position:absolute;inset:0;padding:8px}
+.wcap{font-size:11px;color:var(--text-secondary);margin-top:8px;text-align:center;max-width:240px}
+.wcap b{color:var(--text-primary);font-weight:600;display:block;font-size:12px}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:10px 0 0}
+
+.scoreline{display:flex;align-items:center;gap:8px;margin:6px 0}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,0.14);flex:1;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--accent-brand)}
+
+.matrix td.score{font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.rec{border:1px solid rgba(64,200,224,0.35);background:linear-gradient(180deg,rgba(64,200,224,0.10),rgba(64,200,224,0.02));border-radius:14px;padding:20px 22px;margin:18px 0}
+footer{border-top:1px solid var(--hair);margin-top:70px;padding-top:24px;color:var(--text-tertiary);font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav><div class="navin">
+  <div class="brand">Train <span>/ Gallery B</span></div>
+  <a href="#brief">Brief</a>
+  <a href="#rules">Copy ruleset</a>
+  <a href="#grades">Evidence grades</a>
+  <a href="#gate">Minimum-n gate</a>
+  <a href="#flowa">A · Morning Brief</a>
+  <a href="#flowb">B · Why This Score</a>
+  <a href="#flowc">C · Monday Report</a>
+  <a href="#matrix">Comparison</a>
+  <a href="#rec">Recommendation</a>
+</div></nav>
+
+<main>
+
+<!-- ============================== BRIEF ============================== -->
+<section id="brief">
+  <div class="eyebrow">Design exploration · Insights integration</div>
+  <h1>Where research-backed insight lives in Train</h1>
+  <p class="lede">Three genuinely different models for surfacing the 73-citation evidence library
+  inside the shipped app shell. Each is scored on Rob's three criteria — <b>time-relevant</b>,
+  <b>discoverable</b>, <b>trustworthy</b> — and each shows entry point, insight surface,
+  expanded evidence state, and dismissal/snooze.</p>
+
+  <div class="grid3">
+    <div class="card">
+      <h4 style="margin-top:0">A · Morning Brief</h4>
+      <p style="font-size:14px">A dealt hand of 1–3 cards, triggered by wake detection, at the
+      top of Dashboard. <b>Push-shaped.</b> Highest time-relevance, highest fatigue risk.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">B · Why This Score</h4>
+      <p style="font-size:14px">Insight lives inside the metric it explains. Tap a score, get its
+      drivers, each driver links to its paper. <b>Pull-shaped.</b> Zero notification cost.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">C · Monday Report</h4>
+      <p style="font-size:14px">A written weekly assessment with the week's data as evidence and
+      numbered citations. <b>Ritual-shaped.</b> One notification a week, archived in History.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h4>The human, at each moment</h4>
+    <p style="margin-bottom:6px"><b>07:10, just woke.</b> Groggy, one hand, 8 seconds of attention,
+    wants a single sentence about whether today is normal. Not a lecture.</p>
+    <p style="margin-bottom:6px"><b>Post-workout, 18:40.</b> Warm, curious, slightly proud. Willing
+    to read 30 seconds if it explains a number they just earned.</p>
+    <p style="margin-bottom:6px"><b>22:50, winding down.</b> Anxious about tomorrow, in bed,
+    scrolling. Most receptive to sleep evidence, least receptive to a training verdict.</p>
+    <p style="margin-bottom:0"><b>Monday 07:00, coffee.</b> Reflective, two hands, 2–3 minutes.
+    The only moment in the week that supports prose.</p>
+  </div>
+
+  <div class="callout danger">
+    <h4>Non-negotiable: observe, never permit</h4>
+    <p style="margin-bottom:0">Bellenger 2016 (<span class="mono">PMID 26888648</span>) found RMSSD
+    rises in <i>both</i> well-adapted <i>and</i> overreached athletes. A recovery score cannot
+    authorise training. Every string in this gallery is observational. Train's shipped
+    <span class="mono">RecoveryBand.guidance</span> currently violates this — replacements are
+    specified in the ruleset below and used in every mockup here.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== RULES ============================== -->
+<section id="rules">
+  <div class="eyebrow">Constraint, made designable</div>
+  <h2>The copy ruleset every insight surface binds to</h2>
+  <p>Four rules. They are testable — a string either passes or it doesn't, which means they can
+  ship as lint rules over the insight-copy catalogue, not as a style guide nobody reads.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">R1 · Observational verbs only</h4>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">You're ready to push.</span></div>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">Good day to push.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Your HRV is 12% above your 30-day baseline.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Resting HR is 3 bpm below your 30-day baseline.</span></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Test: does the sentence contain a
+      verb that grants or withholds permission? If yes, it fails.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">R2 · Non-causal verbs for behaviour</h4>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">Alcohol lowered your recovery 6%.</span></div>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">Sleep mask improves your REM.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Nights you logged alcohol were associated with 6% lower recovery.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Association, not cause — nothing here is controlled.</span></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Allowed verbs: <i>was associated
+      with, coincided with, tended to, we observed</i>. Banned: <i>caused, improved, hurt,
+      boosted, wrecked</i>.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">R3 · Population claims stay in the population</h4>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">Your irregular sleep is raising your mortality risk.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Your bedtime varied by 94 minutes this week. In UK Biobank data, that level of variability is associated with higher cardiovascular event risk.</span></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Two clauses, always in this order:
+      <b>your number</b>, then <b>what the literature saw in a population</b>. Never fuse them into
+      a claim about this individual.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">R4 · Educational, never clinical</h4>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">You may be overtrained.</span></div>
+      <div class="copyrow"><span class="g dont">✕</span><span class="strike">You might be getting sick — take the day off.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>No single number diagnoses overtraining (ECSS/ACSM consensus). We won't claim to.</span></div>
+      <div class="copyrow"><span class="g do">✓</span><span>Train is not a medical device and does not diagnose. Persistent changes are worth a clinician's eye.</span></div>
+    </div>
+  </div>
+
+  <h3>Shipped strings that fail R1, and their replacements</h3>
+  <p><span class="mono">RecoveryBand.guidance</span> hands the user a verdict the science cannot
+  support. Two compliant replacements — a like-for-like static swap (cheap, ships today) and the
+  driver-derived form the flows in this gallery actually use.</p>
+  <div class="tablewrap"><table>
+    <tr>
+      <th style="width:74px">Band</th><th>Shipped (fails R1)</th>
+      <th>Static replacement (drop-in)</th><th>Driver-derived (recommended)</th>
+    </tr>
+    <tr>
+      <td><span class="pill good">green</span></td>
+      <td class="strike">"Good day to push."</td>
+      <td>"Your inputs are above your 30-day baseline."</td>
+      <td>"HRV +12%, resting HR −3 bpm vs your 30-day baseline."</td>
+    </tr>
+    <tr>
+      <td><span class="pill warn">yellow</span></td>
+      <td class="strike">"Moderate effort today."</td>
+      <td>"Your inputs are near your 30-day baseline."</td>
+      <td>"HRV within normal range; sleep 52 min under your 14-day mean."</td>
+    </tr>
+    <tr>
+      <td><span class="pill bad">red</span></td>
+      <td class="strike">"Consider an easy day."</td>
+      <td>"Your inputs are below your 30-day baseline."</td>
+      <td>"HRV −18%, resting HR +5 bpm vs your 30-day baseline."</td>
+    </tr>
+    <tr>
+      <td><span class="pill">noData</span></td>
+      <td>"Still learning your baseline."</td>
+      <td colspan="2" class="muted">Already compliant — purely observational, and it names the
+      reason for the absence. Keep verbatim.</td>
+    </tr>
+  </table></div>
+  <p class="muted" style="font-size:13.5px">Note the second-order consequence: once guidance is
+  driver-derived, the band <i>colour</i> is the only remaining summary judgement — and colour is
+  ambient, not a sentence. That's the right place for the app's opinion to live, because a user
+  can read a colour as "context" where they read a sentence as "instruction."</p>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== GRADES ============================== -->
+<section id="grades">
+  <div class="eyebrow">Evidence grade as a design element</div>
+  <h2>One glyph that separates a meta-analysis from a pilot study</h2>
+  <p>Requirement: at a glance, tell A from C — without turning the card into a journal abstract, and
+  without spending colour (colour is already load-bearing for recovery/strain bands). The badge is
+  <b>three ascending bars + a letter + one plain word</b>. Three redundant encodings, so it survives
+  colour-blindness, greyscale, and VoiceOver.</p>
+
+  <div class="grid3">
+    <div class="card">
+      <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Meta-analysis</span></span>
+      <p style="font-size:14px;margin-top:12px">Multiple large cohorts or pooled RCTs agreeing.
+      Copy may state the finding plainly.</p>
+      <p class="muted" style="font-size:12.5px;margin:0">Sleep regularity · VO₂ max · caffeine ·
+      alcohol · resting HR · steps</p>
+    </div>
+    <div class="card">
+      <span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span><span class="gw">Trial</span></span>
+      <p style="font-size:14px;margin-top:12px">One RCT, or a review of small trials. Copy must
+      hedge generality: "in one trial…".</p>
+      <p class="muted" style="font-size:12.5px;margin:0">HRV-guided training · sleep extension ·
+      ACWR · breathwork · resp. rate</p>
+    </div>
+    <div class="card">
+      <span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span><span class="gw">Observational</span></span>
+      <p style="font-size:14px;margin-top:12px">Small observational, pilot, or consensus statement.
+      Descriptive only — never prescriptive.</p>
+      <p class="muted" style="font-size:12.5px;margin:0">HRV as readiness · overtraining ·
+      menstrual-cycle physiology</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <h4>Ruling: the badge is a promise about <i>copy</i>, not a rating of the insight</h4>
+    <p style="margin-bottom:0">A user must never read "C" as "we're less sure about your data."
+    The badge grades <b>the literature behind the claim</b>, and the tier dictates the verb tense
+    used next to it. Label the drill-in sheet "How strong is this evidence?" — never "confidence,"
+    which users will attribute to the measurement.</p>
+  </div>
+
+  <h3>Progressive disclosure: three depths, and no more</h3>
+  <div class="tablewrap"><table>
+    <tr><th style="width:110px">Depth</th><th>What's shown</th><th>Cost to the user</th></tr>
+    <tr><td><b>Glance</b></td><td>Badge glyph only, inline with the claim</td><td>0 taps · ~0.3 s</td></tr>
+    <tr><td><b>Provenance</b></td><td>Tap badge → paper title, first author + year, design, one-line takeaway, PMID</td><td>1 tap · ~10 s</td></tr>
+    <tr><td><b>Limits</b></td><td>Same sheet, "What this does <i>not</i> say" block + non-medical disclosure + external PubMed link</td><td>same sheet, scroll · ~30 s</td></tr>
+  </table></div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== GATE ============================== -->
+<section id="gate">
+  <div class="eyebrow">The statistical trap, designed as a state</div>
+  <h2>The minimum-n gate is a feature surface, not an error</h2>
+  <p>~20 behaviours × 4 outcomes × n≈30 nights = 80 uncontrolled comparisons. Some will show a
+  spurious ±8%. The gate is the honest answer, and if it's designed as an empty state it reads as
+  the app failing. Designed as a <b>progress mechanic</b>, it reads as the app working — and it
+  drives the exact behaviour we want (keep logging).</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">Gate specification</h4>
+      <table style="margin-top:4px">
+        <tr><td style="width:44%"><b>Threshold</b></td><td>≥14 logged nights <i>and</i> ≥14 unlogged nights for the same behaviour</td></tr>
+        <tr><td><b>Below threshold</b></td><td>Show the behaviour, show progress, show <b>no number</b></td></tr>
+        <tr><td><b>At threshold</b></td><td>Show a <b>range</b>, not a point (audit §26.5)</td></tr>
+        <tr><td><b>Multiplicity</b></td><td>Only the user's opted-in behaviours enter the ranking; cap the visible list at the 3 largest</td></tr>
+        <tr><td><b>Verb</b></td><td>"were associated with" — enforced by R2</td></tr>
+        <tr><td><b>Escape hatch</b></td><td>"Why 14?" link → plain-language explanation of small-n and multiple comparisons</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">The three states, verbatim</h4>
+      <p style="font-size:14px;margin-bottom:4px"><span class="chip">Locked</span></p>
+      <p style="font-size:14px">"Alcohol · 9 of 14 nights logged. We'll show an association once
+      there are 14 nights on each side. <u>Why 14?</u>"</p>
+      <p style="font-size:14px;margin-bottom:4px"><span class="chip">Unlocked</span></p>
+      <p style="font-size:14px">"Nights you logged alcohol were associated with <b>4–9% lower</b>
+      recovery (17 nights vs 44). Association, not cause."</p>
+      <p style="font-size:14px;margin-bottom:4px"><span class="chip">Inconclusive</span></p>
+      <p style="font-size:14px;margin-bottom:0">"Enough nights, no clear pattern. The range crosses
+      zero, so we're not calling it. That's a real result."</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h4>Behavioural note: the gate is the retention mechanic</h4>
+    <p style="margin-bottom:0">A locked insight with visible progress is the <b>goal-gradient
+    effect</b> and the <b>Zeigarnik effect</b> working for the user rather than against them —
+    the unfinished thing pulls, and the pull is toward the behaviour (logging) that makes the
+    eventual claim statistically defensible. This is the ethical test passing: the user, fully
+    informed of why we're withholding, is <i>glad</i> we withheld.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== FLOW A ============================== -->
+<section id="flowa">
+  <div class="eyebrow">Direction A</div>
+  <h2>Morning Brief — a dealt hand</h2>
+  <p class="lede">1–3 cards, dealt once per day at wake detection, living in a deck at the top of
+  Dashboard. The deck is finite and clearable — the peak-end payoff is an empty deck, not an
+  infinite feed.</p>
+
+  <div class="grid3">
+    <div class="card"><h4 style="margin-top:0">Time-relevant</h4><p style="font-size:14px;margin:0">
+      Trigger is <b>sleep-end from HealthKit + first unlock</b>, not a clock. If the user woke at
+      04:50 for a flight, the brief is there at 04:50. Cards whose moment has passed are never dealt.</p></div>
+    <div class="card"><h4 style="margin-top:0">Discoverable</h4><p style="font-size:14px;margin:0">
+      Top of Dashboard, above the three dials, with a count badge on the tab. If the notification is
+      ignored, the deck is still the first thing on the first tab.</p></div>
+    <div class="card"><h4 style="margin-top:0">Trustworthy</h4><p style="font-size:14px;margin:0">
+      Every card carries its grade badge in the header line. The card's last row is always
+      "Where this comes from" — a permanent, non-optional slot.</p></div>
+  </div>
+
+  <h4>Trigger + timing table</h4>
+  <div class="tablewrap"><table>
+    <tr><th>Card type</th><th>Trigger</th><th>Timing</th><th>Citation used in mockup</th><th style="width:118px">Grade</th></tr>
+    <tr><td>Sleep regularity</td><td>7-day bedtime SD &gt; 60 min</td><td>Wake + 0 min</td><td>Windred 2024 · <span class="mono">37738616</span>; Cribb 2023 · <span class="mono">37995126</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Recovery drivers</td><td>Any day with a computed score</td><td>Wake + 0 min</td><td>Bellenger 2016 · <span class="mono">26888648</span></td><td><span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span></td></tr>
+    <tr><td>Sleep debt</td><td>Rolling debt &gt; 6 h</td><td>Wake + 0 min</td><td>Van Dongen 2003 · <span class="mono">12683469</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Load spike</td><td>Acute:chronic ratio breach</td><td>Wake + 0 min (never mid-week)</td><td>Qin 2025 · <span class="mono">41029871</span></td><td><span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span></td></tr>
+    <tr><td>Caffeine cutoff</td><td>Logged caffeine after 16:00 yesterday</td><td><b>15:30 same day</b>, not morning</td><td>Drake 2013 · <span class="mono">24235903</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Behaviour association</td><td>Gate satisfied (≥14/14)</td><td>Wake, max 1×/week</td><td>de Zambotti 2021 · <span class="mono">32663278</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+  </table></div>
+  <p class="muted" style="font-size:13.5px">The caffeine row is the whole argument for a
+  <i>brief</i> rather than a <i>feed</i>: an insight about a 16:00 cutoff delivered at 07:10 is
+  information; delivered at 15:30 it is a decision. Direction A supports both because the deck is
+  time-slotted, but only one push fires per day.</p>
+
+  <h3>Flow</h3>
+  <div class="strip">
+
+    <!-- A1 lock screen -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span></span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body" style="display:flex;flex-direction:column;align-items:center;padding-top:26px">
+          <div class="t-cap" style="font-size:20px;font-weight:500">Tuesday, 4 August</div>
+          <div class="metric" style="font-size:82px;line-height:1.02;margin-top:2px">7:12</div>
+          <div style="width:100%;margin-top:150px">
+            <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:14px 15px;backdrop-filter:blur(8px)">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+                <div style="width:18px;height:18px;border-radius:5px;background:var(--accent-brand)"></div>
+                <span class="t-label-s" style="color:var(--text-primary)">TRAIN</span>
+                <span class="t-cap-s" style="margin-left:auto">now</span>
+              </div>
+              <div class="t-body" style="font-weight:600;margin-bottom:2px">Your morning brief · 3 cards</div>
+              <div class="t-body-2" style="font-size:15px">Bedtime varied 94 min this week. Sleep timing consistency out-predicts duration in mortality data.</div>
+            </div>
+            <div style="text-align:center;margin-top:14px" class="t-cap-s">Delivered on wake detection · not a fixed alarm</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A1</span><span class="t">Trigger — wake-detected notification</span>
+        <span class="s">Fires once, on sleep-end + first unlock. One push per day, hard cap. Body carries the
+        finding, not a teaser — a user who reads only the notification has still learned something true.</span>
+        <span class="surf">iPhone lock screen · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- A2 dashboard deck -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:12</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="lg">Today</div><div class="act">Tue 4 Aug</div></div>
+
+          <div style="position:relative;height:224px;margin-bottom:16px">
+            <div style="position:absolute;left:16px;right:16px;top:16px;height:190px;background:rgba(255,255,255,0.06);border-radius:14px"></div>
+            <div style="position:absolute;left:8px;right:8px;top:8px;height:196px;background:rgba(255,255,255,0.09);border-radius:14px"></div>
+            <div style="position:absolute;left:0;right:0;top:0;background:var(--surface-raised);border-radius:14px;padding:16px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                <span class="t-label-s">SLEEP REGULARITY</span>
+                <span class="grade a" style="margin-left:auto"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Meta-analysis</span></span>
+              </div>
+              <div class="t-body" style="font-size:19px;font-weight:600;line-height:1.3;margin-bottom:8px">
+                Your bedtime varied by 94 minutes this week.</div>
+              <div class="t-body-2" style="font-size:15px">In two UK Biobank cohorts, <i>when</i> people
+                slept predicted mortality risk better than <i>how long</i> they slept.</div>
+              <div class="divider"></div>
+              <div style="display:flex;align-items:center">
+                <span class="t-cap" style="color:var(--accent-brand)">Where this comes from</span>
+                <span class="t-cap" style="margin-left:auto;color:var(--text-tertiary)">1 of 3</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">RECOVERY</div>
+              <div class="metric m-m" style="color:var(--semantic-caution);margin-top:4px">61<span class="unit" style="color:var(--semantic-caution)">%</span></div>
+              <div class="t-cap-s" style="margin-top:2px">HRV −4% vs base</div>
+            </div>
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">SLEEP</div>
+              <div class="metric m-m" style="margin-top:4px">6:48</div>
+              <div class="t-cap-s" style="margin-top:2px">−52 min vs mean</div>
+            </div>
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">STRAIN</div>
+              <div class="metric m-m" style="margin-top:4px">4.2</div>
+              <div class="t-cap-s" style="margin-top:2px">LOW</div>
+            </div>
+          </div>
+          <div class="t-label-s" style="margin-bottom:8px">TODAY</div>
+          <div class="row" style="display:flex;align-items:center"><span class="t-body">Threshold Ride</span><span class="t-cap" style="margin-left:auto">Stacks · 62 min</span></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><svg width="22" height="20" viewBox="0 0 22 20"><rect x="1" y="7" width="6" height="12" rx="2" fill="currentColor"/><rect x="8" y="1" width="6" height="18" rx="2" fill="currentColor"/><rect x="15" y="11" width="6" height="8" rx="2" fill="currentColor"/></svg>Dashboard</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 5v5l3.5 2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>History</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="9" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="15" width="16" height="3" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Stacks</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="16" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Screens</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/></svg>Settings</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A2</span><span class="t">Surface — the deck, top of Dashboard</span>
+        <span class="s">Deck sits above the three dials because at 07:12 the insight <i>is</i> the headline.
+        Stacked edges signal finiteness ("1 of 3"). Dials keep their position below — spatial memory intact.</span>
+        <span class="surf">iPhone · Dashboard tab · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- A3 expanded -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:12</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Brief</div><div class="act">Done</div></div>
+          <div style="display:flex;align-items:center;gap:8px;margin:6px 0 12px">
+            <span class="t-label-s">SLEEP REGULARITY</span>
+            <span class="grade a" style="margin-left:auto"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Meta-analysis</span></span>
+          </div>
+          <div style="font-size:26px;font-weight:660;letter-spacing:-0.02em;line-height:1.22;margin-bottom:14px">
+            Your bedtime varied by 94 minutes this week.</div>
+
+          <div class="tile" style="border-radius:10px;padding:14px;margin-bottom:14px">
+            <div class="t-label-s" style="margin-bottom:10px">BEDTIME, LAST 7 NIGHTS</div>
+            <svg width="329" height="86" viewBox="0 0 329 86">
+              <line x1="0" y1="43" x2="329" y2="43" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="3 4"/>
+              <text x="0" y="14" fill="#6E6E73" font-size="10" font-family="system-ui">later</text>
+              <text x="0" y="82" fill="#6E6E73" font-size="10" font-family="system-ui">earlier</text>
+              <polyline points="34,58 76,30 118,66 160,24 202,70 244,36 286,14" fill="none" stroke="#40C8E0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="34" cy="58" r="3.5" fill="#40C8E0"/><circle cx="76" cy="30" r="3.5" fill="#40C8E0"/>
+              <circle cx="118" cy="66" r="3.5" fill="#40C8E0"/><circle cx="160" cy="24" r="3.5" fill="#40C8E0"/>
+              <circle cx="202" cy="70" r="3.5" fill="#40C8E0"/><circle cx="244" cy="36" r="3.5" fill="#40C8E0"/>
+              <circle cx="286" cy="14" r="4.5" fill="#FFD60A"/>
+            </svg>
+            <div style="display:flex;justify-content:space-between;margin-top:2px" class="t-cap-s">
+              <span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><span>M</span><span>T</span></div>
+            <div class="divider"></div>
+            <div style="display:flex"><span class="t-cap">Std deviation</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-primary)">94 min</span></div>
+            <div style="display:flex;margin-top:4px"><span class="t-cap">Your 30-day median</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-primary)">41 min</span></div>
+          </div>
+
+          <div class="t-body-2" style="margin-bottom:6px">Sleep timing consistency out-predicted sleep
+            duration for mortality risk across two independent UK Biobank analyses.</div>
+          <div class="t-body-2" style="margin-bottom:14px">Nothing here is about you specifically —
+            it's what was seen across ~60,000 accelerometer-tracked adults.</div>
+
+          <div class="row" style="display:flex;align-items:center;margin-bottom:8px">
+            <div><div class="t-body" style="font-size:15px">Where this comes from</div>
+              <div class="t-cap-s">2 papers · Tier A</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+          </div>
+          <div class="row" style="display:flex;align-items:center">
+            <div class="t-body" style="font-size:15px">Set a bedtime window</div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A3</span><span class="t">Expanded — the card's own data as evidence</span>
+        <span class="s">Structure is fixed for every card type: <b>your number</b> → <b>your chart</b> →
+        <b>what the population data showed</b> → <b>an explicit "not about you" line</b> → provenance →
+        one optional action. R3 compliance is structural, not editorial.</span>
+        <span class="surf">iPhone · pushed detail · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- A4 evidence sheet -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:13</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body" style="padding-top:8px">
+          <div style="opacity:0.30">
+            <div class="t-label-s" style="margin:6px 0 10px">SLEEP REGULARITY</div>
+            <div style="font-size:26px;font-weight:660;letter-spacing:-0.02em;line-height:1.22">
+              Your bedtime varied by 94 minutes this week.</div>
+          </div>
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:0;top:170px;background:#141416;border-radius:14px 14px 0 0;padding:10px 16px 0;border-top:1px solid var(--stroke-divider)">
+          <div style="width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,0.3);margin:0 auto 14px"></div>
+          <div style="display:flex;align-items:center;margin-bottom:4px">
+            <div class="t-title">How strong is this evidence?</div>
+            <span style="margin-left:auto;color:var(--text-secondary);font-size:15px">✕</span>
+          </div>
+          <div class="t-cap" style="margin-bottom:14px">Grade A — pooled or large-cohort evidence.
+            We may state this plainly.</div>
+
+          <div class="tile" style="border-radius:10px;padding:14px;margin-bottom:10px">
+            <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Large cohort</span></span>
+            <div class="t-body" style="font-size:15px;font-weight:600;margin:10px 0 4px;line-height:1.32">
+              Sleep regularity is a stronger predictor of mortality risk than sleep duration</div>
+            <div class="t-cap" style="margin-bottom:8px">Windred DP et al. · <i>Sleep</i> · 2024 ·
+              UK Biobank accelerometer cohort</div>
+            <div class="t-body-2" style="font-size:15px"><i>When</i> you sleep consistently predicted
+              death risk better than <i>how long</i> you slept.</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <span class="mono" style="color:var(--text-secondary)">PMID 37738616</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--accent-brand)">Open on PubMed ↗</span>
+            </div>
+          </div>
+
+          <div class="tile" style="border-radius:10px;padding:14px;margin-bottom:14px">
+            <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Large cohort</span></span>
+            <div class="t-body" style="font-size:15px;font-weight:600;margin:10px 0 4px;line-height:1.32">
+              Sleep regularity and mortality: a prospective analysis in the UK Biobank</div>
+            <div class="t-cap" style="margin-bottom:8px">Cribb L et al. · <i>eLife</i> · 2023 ·
+              independent replication</div>
+            <div class="t-body-2" style="font-size:15px">A separate team reached the same conclusion —
+              irregular sleep timing linked to higher mortality.</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <span class="mono" style="color:var(--text-secondary)">PMID 37995126</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--accent-brand)">Open on PubMed ↗</span>
+            </div>
+          </div>
+
+          <div style="border-left:2px solid var(--semantic-caution);padding-left:12px;margin-bottom:12px">
+            <div class="t-label-s" style="color:var(--semantic-caution);margin-bottom:5px">WHAT THIS DOES NOT SAY</div>
+            <div class="t-body-2" style="font-size:15px">These are observational cohorts. They do not
+              show that changing your bedtime changes your risk, and they say nothing about you as an
+              individual.</div>
+          </div>
+          <div class="t-cap-s">Train is not a medical device and does not diagnose, treat, or prescribe.
+            This is educational context for your own data.</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A4</span><span class="t">Evidence sheet — provenance + limits</span>
+        <span class="s">Half-height sheet, so the claim stays visible behind it — the citation is
+        attached to the claim, not a separate destination. The amber "What this does not say" block is a
+        <b>required</b> field on every evidence sheet; no sheet ships without one.</span>
+        <span class="surf">iPhone · sheet over detail · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- A5 gate card -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:14</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="lg">Today</div><div class="act">Tue 4 Aug</div></div>
+          <div style="position:relative;height:212px;margin-bottom:16px">
+            <div style="position:absolute;left:8px;right:8px;top:8px;height:184px;background:rgba(255,255,255,0.09);border-radius:14px"></div>
+            <div style="position:absolute;left:0;right:0;top:0;background:var(--surface-raised);border-radius:14px;padding:16px;border:1px dashed rgba(255,255,255,0.22)">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                <span class="t-label-s">BEHAVIOUR · ALCOHOL</span>
+                <span class="chip" style="margin-left:auto">Not yet</span>
+              </div>
+              <div class="t-body" style="font-size:19px;font-weight:600;line-height:1.3;margin-bottom:10px">
+                9 of 14 nights logged.</div>
+              <div class="scoreline"><div class="bar"><i style="width:64%;background:var(--text-secondary)"></i></div>
+                <span class="t-cap-s" style="font-variant-numeric:tabular-nums">9/14</span></div>
+              <div class="t-body-2" style="font-size:15px;margin-top:8px">We won't show an association
+                until there are 14 nights on each side. Fewer than that and a coin flip looks like a finding.</div>
+              <div class="divider"></div>
+              <div style="display:flex;align-items:center">
+                <span class="t-cap" style="color:var(--accent-brand)">Why 14?</span>
+                <span class="t-cap" style="margin-left:auto;color:var(--text-tertiary)">2 of 3</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:16px;margin-bottom:14px">
+            <div class="t-label-s" style="margin-bottom:8px">SWIPE ACTIONS ON ANY CARD</div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:rgba(255,255,255,0.10);border-radius:10px;padding:10px;text-align:center">
+                <div class="t-cap" style="color:var(--text-primary);font-size:12px">Not useful</div>
+                <div class="t-cap-s" style="margin-top:2px">mutes this type 30 d</div></div>
+              <div style="flex:1;background:rgba(255,255,255,0.10);border-radius:10px;padding:10px;text-align:center">
+                <div class="t-cap" style="color:var(--text-primary);font-size:12px">Later today</div>
+                <div class="t-cap-s" style="margin-top:2px">re-deals at 17:00</div></div>
+              <div style="flex:1;background:rgba(255,255,255,0.10);border-radius:10px;padding:10px;text-align:center">
+                <div class="t-cap" style="color:var(--text-primary);font-size:12px">Keep</div>
+                <div class="t-cap-s" style="margin-top:2px">pins to History</div></div>
+            </div>
+          </div>
+          <div class="t-cap">Dismissal is data. "Not useful" three times on the same card type retires
+            that type permanently and says so.</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A5</span><span class="t">Gate state + dismissal / snooze</span>
+        <span class="s">The locked card is <i>dealt into the hand</i> — the gate is a card, not an error
+        screen. Dashed border + "Not yet" chip encode incompleteness without alarm colour. Snooze is
+        "Later today," not "tomorrow," because time-slotting is the point.</span>
+        <span class="surf">iPhone · Dashboard · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- A6 empty -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:16</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="lg">Today</div><div class="act">Tue 4 Aug</div></div>
+          <div style="background:rgba(255,255,255,0.05);border-radius:14px;padding:20px 16px;margin-bottom:16px;text-align:center">
+            <svg width="34" height="34" viewBox="0 0 34 34" style="margin-bottom:10px">
+              <circle cx="17" cy="17" r="15" stroke="#30D158" stroke-width="2" fill="none"/>
+              <path d="M10.5 17.5l4.5 4.5 9-9.5" stroke="#30D158" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="t-body" style="font-weight:600;margin-bottom:4px">Brief cleared</div>
+            <div class="t-cap">Next hand deals when you wake tomorrow. Everything you kept is in
+              History → Insights.</div>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">RECOVERY</div>
+              <div class="metric m-m" style="color:var(--semantic-caution);margin-top:4px">61<span class="unit" style="color:var(--semantic-caution)">%</span></div>
+              <div class="t-cap-s" style="margin-top:2px">HRV −4% vs base</div></div>
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">SLEEP</div>
+              <div class="metric m-m" style="margin-top:4px">6:48</div>
+              <div class="t-cap-s" style="margin-top:2px">−52 min vs mean</div></div>
+            <div class="tile" style="flex:1;padding:12px;border-radius:10px">
+              <div class="t-label-s" style="font-size:11px">STRAIN</div>
+              <div class="metric m-m" style="margin-top:4px">4.2</div>
+              <div class="t-cap-s" style="margin-top:2px">LOW</div></div>
+          </div>
+          <div class="t-label-s" style="margin-bottom:8px">TODAY</div>
+          <div class="row" style="display:flex;align-items:center;margin-bottom:8px"><span class="t-body">Threshold Ride</span><span class="t-cap" style="margin-left:auto">Stacks · 62 min</span></div>
+          <div class="row" style="display:flex;align-items:center"><span class="t-body">Log last night</span><span class="t-cap" style="margin-left:auto">6 behaviours</span></div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">A6</span><span class="t">Cleared state — the peak-end payoff</span>
+        <span class="s">A finite deck can be <i>finished</i>. That's the ending the peak-end rule rewards,
+        and it's what a feed can never give. The dials slide up into the vacated space, so clearing the
+        deck visibly returns the screen to the user.</span>
+        <span class="surf">iPhone · Dashboard, deck empty · 393 × 852 pt</span></div>
+    </div>
+  </div>
+
+  <h4>Watch touchpoints</h4>
+  <div class="watchset">
+    <div>
+      <div class="watchcase"><div class="wc w40"><div class="wpad">
+        <div style="display:flex;align-items:center;gap:5px;margin-bottom:6px">
+          <div style="width:11px;height:11px;border-radius:3px;background:var(--accent-brand)"></div>
+          <span style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary)">TRAIN</span>
+        </div>
+        <div style="font-size:16px;font-weight:600;line-height:1.24;margin-bottom:6px">Bedtime varied 94 min</div>
+        <div style="font-size:13px;line-height:1.32;color:#D6D6D8">Timing consistency out-predicts duration in mortality data.</div>
+        <div style="position:absolute;left:8px;right:8px;bottom:8px">
+          <div style="height:1px;background:var(--stroke-divider);margin-bottom:6px"></div>
+          <div style="display:flex;align-items:center">
+            <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span>
+            <span style="margin-left:auto;font-size:11px;color:var(--text-tertiary)">1/3</span>
+          </div>
+        </div>
+      </div></div></div>
+      <div class="wcap"><b>A-w1 · Morning brief notification</b>40mm · 162 × 197 pt — the binding floor.
+        Full finding fits without truncation; grade badge survives at 11px (the label floor).</div>
+    </div>
+
+    <div>
+      <div class="watchcase"><div class="wc w49"><div class="wpad">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+          <div style="width:13px;height:13px;border-radius:4px;background:var(--accent-brand)"></div>
+          <span style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary)">MORNING BRIEF</span>
+        </div>
+        <div style="font-size:20px;font-weight:640;line-height:1.2;margin-bottom:8px">Bedtime varied 94 min this week</div>
+        <div style="font-size:14px;line-height:1.34;color:#D6D6D8;margin-bottom:10px">Sleep timing
+          consistency out-predicted duration for mortality risk in two UK Biobank cohorts.</div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:8px 10px;font-size:13px;text-align:center">Read on iPhone</div>
+        <div style="position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center">
+          <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Meta-analysis</span></span>
+          <span style="margin-left:auto;font-size:11px;color:var(--text-tertiary)">1 of 3</span>
+        </div>
+      </div></div></div>
+      <div class="wcap"><b>A-w2 · Same card, large canvas</b>49mm Ultra 3 · 211 × 257 pt. Extra height buys
+        the grade word and a hand-off affordance — evidence drill-in never happens on the wrist.</div>
+    </div>
+
+    <div>
+      <div class="watchcase"><div class="wc w40"><div class="wpad">
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:6px">TRAIN · BRIEF</div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:9px 10px;margin-bottom:6px">
+          <div style="font-size:13px;font-weight:600;line-height:1.25">Bedtime varied 94 min</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">Sleep regularity · A</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:9px 10px;margin-bottom:6px">
+          <div style="font-size:13px;font-weight:600;line-height:1.25">Alcohol: 9 of 14 nights</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">Not enough data yet</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:9px 10px;opacity:.55">
+          <div style="font-size:13px;font-weight:600;line-height:1.25">HRV −4% vs baseline</div>
+        </div>
+      </div></div></div>
+      <div class="wcap"><b>A-w3 · Smart Stack widget</b>40mm · 162 × 197 pt. The deck as a scrollable list
+        for a user who dismissed the notification. Titles only — the wrist never carries the citation.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">Trade-offs</h4>
+    <p style="margin-bottom:6px"><b>Wins:</b> unbeatable time-relevance; the only direction where an
+    insight can reach a user who never opens the app; finite deck gives a real ending; the locked card
+    sits naturally beside real ones so the gate never reads as failure.</p>
+    <p style="margin-bottom:6px"><b>Costs:</b> highest notification-fatigue risk in the set, and the
+    failure mode is silent (users disable notifications and we never learn why). Needs a real
+    <b>eligibility ranker</b> — deciding which 3 of ~14 candidate cards to deal is a product problem, not
+    a template problem. Wake detection via HealthKit sleep-end has variable latency; a fallback clock is
+    required and dilutes the "arrives when it's true" promise.</p>
+    <p style="margin-bottom:0"><b>Risk to watch:</b> a daily card creates an expectation of daily
+    novelty. On a boring, well-regulated week there is nothing true and interesting to say — and the
+    design must be willing to deal zero cards. Build "nothing to report today" as a first-class,
+    <i>positive</i> state or the ranker will start manufacturing insight.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== FLOW B ============================== -->
+<section id="flowb">
+  <div class="eyebrow">Direction B</div>
+  <h2>Why This Score — insight inside the metric</h2>
+  <p class="lede">No push, no feed, no deck. Every composite score becomes tappable, and behind it is
+  its own attribution: the drivers that built it, each carrying its evidence. The insight is never
+  <i>delivered</i> — it's <i>found at the moment the user asks the question</i>.</p>
+
+  <div class="grid3">
+    <div class="card"><h4 style="margin-top:0">Time-relevant</h4><p style="font-size:14px;margin:0">
+      Relevance is <b>user-timed, not app-timed</b>. The user opens Recovery when they care about
+      recovery. Post-workout it's Strain; at 23:00 it's Sleep. Perfect timing, zero scheduling logic.</p></div>
+    <div class="card"><h4 style="margin-top:0">Discoverable</h4><p style="font-size:14px;margin:0">
+      The weak point, and it's solvable: the score itself becomes the affordance. A one-line
+      observational subtitle under every score is a permanent teaser that the drawer exists.</p></div>
+    <div class="card"><h4 style="margin-top:0">Trustworthy</h4><p style="font-size:14px;margin:0">
+      Strongest of the three. The score stops being a black box: every driver shows its signed
+      contribution, its confidence, and its paper. "Composite scores stop feeling arbitrary the moment
+      you can see what built them" (audit §26.3).</p></div>
+  </div>
+
+  <h4>Trigger + timing table</h4>
+  <div class="tablewrap"><table>
+    <tr><th>Entry point</th><th>Trigger</th><th>Natural timing</th><th>Citation surfaced</th><th style="width:118px">Grade</th></tr>
+    <tr><td>Recovery score → drawer</td><td>User taps the Recovery dial</td><td>Morning, self-selected</td><td>Bellenger 2016 · <span class="mono">26888648</span>; Kim 2018 · <span class="mono">29486547</span></td><td><span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span></td></tr>
+    <tr><td>Sleep score → drawer</td><td>User taps the Sleep dial</td><td>Morning or late evening</td><td>Windred 2024 · <span class="mono">37738616</span>; Van Dongen 2003 · <span class="mono">12683469</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Strain → drawer</td><td>User taps Strain, or taps through from watch Summary</td><td>Post-workout</td><td>Qin 2025 · <span class="mono">41029871</span></td><td><span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span></td></tr>
+    <tr><td>Resting HR trend</td><td>User taps the RHR row in the drawer</td><td>Any</td><td>Zhang 2016 · <span class="mono">26598376</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>"Am I overtrained?"</td><td>User taps the persistent-low-HRV explainer</td><td>Any</td><td>Meeusen 2013 · <span class="mono">23247672</span></td><td><span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span></td></tr>
+  </table></div>
+
+  <h3>Flow</h3>
+  <div class="strip">
+
+    <!-- B1 -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:12</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="lg">Today</div><div class="act">Tue 4 Aug</div></div>
+
+          <div class="tile" style="border-radius:14px;padding:16px;margin-bottom:10px">
+            <div style="display:flex;align-items:center">
+              <svg width="112" height="112" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="9"/>
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#FFD60A" stroke-width="9" stroke-linecap="round"
+                        stroke-dasharray="326.7" stroke-dashoffset="127.4" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div style="margin-left:16px;flex:1">
+                <div class="t-label-s" style="margin-bottom:4px">RECOVERY</div>
+                <div class="metric m-xl" style="color:var(--semantic-caution)">61<span class="unit" style="color:var(--semantic-caution)">%</span></div>
+                <div class="t-cap" style="margin-top:4px;line-height:1.35">HRV 4% below your 30-day
+                  baseline; resting HR +2 bpm.</div>
+              </div>
+              <span style="color:var(--text-tertiary);margin-left:6px">›</span>
+            </div>
+          </div>
+
+          <div class="tile" style="border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center">
+            <div style="flex:1">
+              <div class="t-label-s" style="margin-bottom:4px">SLEEP</div>
+              <div class="metric m-l">6:48</div>
+              <div class="t-cap" style="margin-top:2px">52 min under your 14-day mean. Bedtime SD 94 min.</div>
+            </div>
+            <span style="color:var(--text-tertiary)">›</span>
+          </div>
+
+          <div class="tile" style="border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center">
+            <div style="flex:1">
+              <div class="t-label-s" style="margin-bottom:4px">DAY STRAIN</div>
+              <div class="metric m-l" style="color:var(--semantic-success)">4.2</div>
+              <div class="t-cap" style="margin-top:2px">LOW · 62% of your Tuesday average.</div>
+            </div>
+            <span style="color:var(--text-tertiary)">›</span>
+          </div>
+
+          <div class="t-label-s" style="margin-bottom:8px">TODAY</div>
+          <div class="row" style="display:flex;align-items:center;margin-bottom:8px"><span class="t-body">Threshold Ride</span><span class="t-cap" style="margin-left:auto">Stacks · 62 min</span></div>
+          <div class="row" style="display:flex;align-items:center"><span class="t-body">Log last night</span><span class="t-cap" style="margin-left:auto">6 behaviours</span></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><svg width="22" height="20" viewBox="0 0 22 20"><rect x="1" y="7" width="6" height="12" rx="2" fill="currentColor"/><rect x="8" y="1" width="6" height="18" rx="2" fill="currentColor"/><rect x="15" y="11" width="6" height="8" rx="2" fill="currentColor"/></svg>Dashboard</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 5v5l3.5 2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>History</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="9" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="15" width="16" height="3" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Stacks</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="16" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Screens</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/></svg>Settings</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B1</span><span class="t">Entry — every score wears its own subtitle</span>
+        <span class="s">The observational subtitle replaces <span class="mono">RecoveryBand.guidance</span>
+        in situ. It does three jobs: satisfies R1, previews the drawer's content, and gives the chevron a
+        reason to exist. Discoverability is bought with one line of type, not a new nav item.</span>
+        <span class="surf">iPhone · Dashboard tab · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- B2 drawer -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:12</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Today</div><div class="act">7 days ›</div></div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:2px">
+            <div class="metric m-hero" style="color:var(--semantic-caution)">61<span class="unit" style="font-size:24px;color:var(--semantic-caution)">%</span></div>
+            <div class="t-label-s" style="padding-bottom:10px">RECOVERY</div>
+          </div>
+          <div class="t-body-2" style="margin-bottom:14px">HRV 4% below your 30-day baseline;
+            resting HR 2 bpm above it; sleep 52 min under your mean.</div>
+
+          <div class="t-label-s" style="margin-bottom:8px">WHAT BUILT THIS SCORE</div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center;margin-bottom:6px">
+              <span class="t-body" style="font-size:15px">Heart-rate variability</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-caution)">−4%</span>
+              <span style="color:var(--text-tertiary);margin-left:10px">›</span>
+            </div>
+            <div class="scoreline" style="margin:0">
+              <div class="bar"><i style="width:46%;background:var(--semantic-caution)"></i></div>
+              <span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center;margin-bottom:6px">
+              <span class="t-body" style="font-size:15px">Resting heart rate</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-caution)">+2 bpm</span>
+              <span style="color:var(--text-tertiary);margin-left:10px">›</span>
+            </div>
+            <div class="scoreline" style="margin:0">
+              <div class="bar"><i style="width:30%;background:var(--semantic-caution)"></i></div>
+              <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center;margin-bottom:6px">
+              <span class="t-body" style="font-size:15px">Sleep vs your need</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-caution)">−52 min</span>
+              <span style="color:var(--text-tertiary);margin-left:10px">›</span>
+            </div>
+            <div class="scoreline" style="margin:0">
+              <div class="bar"><i style="width:58%;background:var(--semantic-caution)"></i></div>
+              <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:14px">
+            <div style="display:flex;align-items:center;margin-bottom:6px">
+              <span class="t-body" style="font-size:15px">Respiratory rate</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-success)">normal</span>
+              <span style="color:var(--text-tertiary);margin-left:10px">›</span>
+            </div>
+            <div class="scoreline" style="margin:0">
+              <div class="bar"><i style="width:8%;background:var(--semantic-success)"></i></div>
+              <span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span>
+            </div>
+          </div>
+
+          <div style="border-left:2px solid var(--semantic-caution);padding-left:12px;margin-bottom:12px">
+            <div class="t-label-s" style="color:var(--semantic-caution);margin-bottom:4px">WHAT 61% DOESN'T MEAN</div>
+            <div class="t-body-2" style="font-size:15px">This score describes your overnight physiology.
+              It can't tell you what to do today — HRV rises in both well-adapted and overreached
+              athletes. <span style="color:var(--accent-brand)">Read why ›</span></div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B2</span><span class="t">Drawer — attribution with grades inline</span>
+        <span class="s">Signed contribution + magnitude bar + grade badge on one row. A user scanning
+        only the right-hand column learns which drivers rest on strong literature — RHR (A) vs HRV-as-
+        readiness (C) — without opening anything. The amber caveat block is <b>always last and always
+        present</b>, so the Bellenger constraint is a permanent structural element.</span>
+        <span class="surf">iPhone · Recovery detail · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- B3 driver expanded -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:13</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Recovery</div><div class="act">30 days ›</div></div>
+          <div class="t-label-s" style="margin-bottom:4px">HEART-RATE VARIABILITY</div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px">
+            <div class="metric m-xl">48<span class="unit">ms</span></div>
+            <div class="metric" style="font-size:19px;color:var(--semantic-caution)">−4%</div>
+          </div>
+          <div class="t-cap" style="margin-bottom:14px">vs your 30-day baseline of 50 ms · within normal
+            night-to-night variation</div>
+
+          <div class="tile" style="border-radius:10px;padding:14px;margin-bottom:12px">
+            <svg width="329" height="80" viewBox="0 0 329 80">
+              <rect x="0" y="30" width="329" height="22" fill="rgba(64,200,224,0.10)"/>
+              <line x1="0" y1="41" x2="329" y2="41" stroke="#40C8E0" stroke-width="1" stroke-dasharray="3 4"/>
+              <polyline points="10,44 42,36 74,50 106,38 138,58 170,46 202,52 234,40 266,56 298,48 322,49"
+                fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="322" cy="49" r="4" fill="#FFD60A"/>
+              <text x="0" y="12" fill="#6E6E73" font-size="10" font-family="system-ui">shaded band = your normal range</text>
+            </svg>
+          </div>
+
+          <div class="row" style="margin-bottom:10px">
+            <div style="display:flex;align-items:flex-start;gap:10px">
+              <span class="grade c" style="flex:0 0 auto"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span><span class="gw">Meta-analysis, ambiguous result</span></span>
+            </div>
+            <div class="t-body-2" style="font-size:15px;margin-top:10px">Across 27 studies, RMSSD rose
+              slightly when athletes were adapting well — <b>and also rose when they were overreached</b>.
+              The number alone can't tell "fit" from "fried."</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <div><div class="t-cap" style="color:var(--text-primary)">Bellenger CR et al., 2016</div>
+                <div class="mono" style="color:var(--text-secondary)">Sports Med · PMID 26888648</div></div>
+              <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:10px">
+            <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Meta-analysis</span></span>
+            <div class="t-body-2" style="font-size:15px;margin-top:10px">Psychological stress reliably
+              lowers HRV — so a drop with no change in training points at life, not training.</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <div><div class="t-cap" style="color:var(--text-primary)">Kim HG et al., 2018</div>
+                <div class="mono" style="color:var(--text-secondary)">Psychiatry Investig · PMID 29486547</div></div>
+              <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+            </div>
+          </div>
+
+          <div class="t-cap-s">Train is not a medical device and does not diagnose. Educational context only.</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B3</span><span class="t">Driver expanded — evidence is the content</span>
+        <span class="s">One level down, the citation stops being a footnote and becomes the body copy.
+        Note the C badge carries a qualifier word — "ambiguous result" — because for this one topic the
+        grade alone under-communicates the problem.</span>
+        <span class="surf">iPhone · driver detail · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- B4 behaviour + gate -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:14</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Recovery</div><div class="act">Edit</div></div>
+          <div class="t-title" style="margin-bottom:2px">Your logged behaviours</div>
+          <div class="t-cap" style="margin-bottom:14px">Associations across 61 nights. Nothing here is a
+            controlled experiment — <span style="color:var(--accent-brand)">how we compute this ›</span></div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px;font-weight:600">Alcohol</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-critical)">−4 to −9%</span>
+            </div>
+            <div class="t-body-2" style="font-size:14px;margin-top:6px">Nights you logged alcohol were
+              associated with lower recovery. 17 nights logged vs 44 without.</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Lab dose-response</span></span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-secondary)">Matches literature ›</span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px;border:1px dashed rgba(255,255,255,0.22);background:rgba(255,255,255,0.06)">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px;font-weight:600">Late caffeine</span>
+              <span class="chip" style="margin-left:auto">9 of 14 nights</span>
+            </div>
+            <div class="scoreline" style="margin:8px 0 0"><div class="bar"><i style="width:64%;background:var(--text-secondary)"></i></div></div>
+            <div class="t-body-2" style="font-size:14px;margin-top:8px">Needs 5 more logged nights before
+              we'll show a number. With fewer, random variation looks like a finding.</div>
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center">
+              <span class="t-cap" style="color:var(--accent-brand)">Why 14?</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-tertiary)">5 nights to go</span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px;font-weight:600">Magnesium</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-secondary)">No clear pattern</span>
+            </div>
+            <div class="t-body-2" style="font-size:14px;margin-top:6px">22 nights logged vs 39 without.
+              The range crosses zero, so we're not calling it. That's a real result, not a missing one.</div>
+          </div>
+
+          <div style="border-left:2px solid var(--semantic-caution);padding-left:12px;margin-top:14px">
+            <div class="t-label-s" style="color:var(--semantic-caution);margin-bottom:4px">READ THESE CAREFULLY</div>
+            <div class="t-body-2" style="font-size:15px">You're logging 6 behaviours against 4 outcomes.
+              With that many comparisons on this few nights, some apparent effects will be chance. We show
+              ranges rather than single numbers for exactly that reason.</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B4</span><span class="t">Behaviour associations — all three gate states</span>
+        <span class="s">Unlocked (range, associative verb, n on both sides) · locked (progress, no number)
+        · inconclusive (named as a result). The multiplicity warning is stated in the user's own terms —
+        "6 behaviours against 4 outcomes" — not as a statistics lecture.</span>
+        <span class="surf">iPhone · behaviours detail · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- B5 dont know -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:15</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Today</div><div class="act"></div></div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:2px">
+            <div class="metric m-hero" style="color:var(--text-tertiary)">—</div>
+            <div class="t-label-s" style="padding-bottom:10px">RECOVERY</div>
+          </div>
+          <div class="t-body-2" style="margin-bottom:14px">Still learning your baseline.</div>
+
+          <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:16px;margin-bottom:14px">
+            <div class="t-label-s" style="margin-bottom:10px">WHY THERE'S NO SCORE</div>
+            <div style="display:flex;align-items:center;margin-bottom:8px">
+              <span class="t-body" style="font-size:15px">Nights with HRV samples</span>
+              <span class="metric" style="font-size:17px;margin-left:auto">3<span class="unit"> / 14</span></span>
+            </div>
+            <div class="scoreline" style="margin:0 0 12px"><div class="bar"><i style="width:21%;background:var(--text-secondary)"></i></div></div>
+            <div class="t-body-2" style="font-size:15px">Your watch recorded overnight HRV on 3 of the
+              last 14 nights. A baseline built on 3 samples would move wildly night to night and you'd
+              read the noise as a signal.</div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Wear your watch to bed</div>
+              <div class="t-cap-s">The single change that fixes this</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+          </div>
+          <div class="row" style="margin-bottom:14px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Check Sleep Focus settings</div>
+              <div class="t-cap-s">HRV sampling needs sleep to be detected</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span>
+          </div>
+
+          <div class="t-label-s" style="margin-bottom:8px">WHAT WE CAN STILL TELL YOU</div>
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px">Sleep duration</span>
+              <span class="metric" style="font-size:17px;margin-left:auto">6:48</span></div>
+            <div class="t-cap-s" style="margin-top:4px">14 of 14 nights · enough to trend</div>
+          </div>
+          <div class="row">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px">Bedtime consistency</span>
+              <span class="metric" style="font-size:17px;margin-left:auto">SD 94<span class="unit"> min</span></span></div>
+            <div class="t-cap-s" style="margin-top:4px">14 of 14 nights · the Tier A metric, and it
+              doesn't need HRV</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B5</span><span class="t">"We don't know" — admitted, not hidden</span>
+        <span class="s">Sparse HRV is Train's most likely real-world failure (Apple samples opportunistically).
+        The design names the deficit, quantifies it, gives the one fix, and then <b>routes to what still
+        works</b> — sleep regularity needs no HRV and is the strongest evidence in the library. Absence
+        becomes a path, not a dead end.</span>
+        <span class="surf">iPhone · Recovery, no-data state · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- B6 dismissal -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:16</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ Settings</div><div class="act"></div></div>
+          <div class="t-title" style="margin-bottom:12px">Insight depth</div>
+          <div class="t-cap" style="margin-bottom:14px">Direction B has nothing to dismiss — nothing is
+            pushed. "Snooze" here means choosing how much explanation rides along with your numbers.</div>
+
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div style="flex:1"><div class="t-body" style="font-size:15px">Numbers only</div>
+              <div class="t-cap-s">Scores and drivers, no research context</div></div>
+            <div style="width:22px;height:22px;border-radius:11px;border:1.5px solid var(--text-tertiary)"></div>
+          </div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center;background:var(--surface-raised-strong)">
+            <div style="flex:1"><div class="t-body" style="font-size:15px">Context inline <span class="chip" style="margin-left:6px">Default</span></div>
+              <div class="t-cap-s">One evidence line per driver, citations one tap away</div></div>
+            <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#40C8E0"/><path d="M6.5 11.4l3 3 6-6.4" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="row" style="margin-bottom:14px;display:flex;align-items:center">
+            <div style="flex:1"><div class="t-body" style="font-size:15px">Full evidence</div>
+              <div class="t-cap-s">Papers, designs and limits expanded by default</div></div>
+            <div style="width:22px;height:22px;border-radius:11px;border:1.5px solid var(--text-tertiary)"></div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="t-label-s" style="margin:14px 0 8px">MUTED TOPICS</div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <span class="t-body" style="font-size:15px">Menstrual cycle physiology</span>
+            <span class="t-cap" style="margin-left:auto;color:var(--accent-brand)">Unmute</span></div>
+          <div class="t-cap-s" style="margin-bottom:14px">Muting hides a topic everywhere — drawers,
+            reports and notifications — rather than only silencing its alerts.</div>
+
+          <div style="border-left:2px solid var(--accent-brand);padding-left:12px">
+            <div class="t-body-2" style="font-size:15px">You've never received a Train notification about
+              an insight. This direction only speaks when spoken to.</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">B6</span><span class="t">Dismissal equivalent — depth, not silence</span>
+        <span class="s">Because nothing is pushed, the dismissal control shifts meaning: users tune
+        <i>verbosity</i> rather than <i>frequency</i>. "Numbers only" is a legitimate destination — an
+        experienced user who already knows the literature shouldn't be re-taught it daily.</span>
+        <span class="surf">iPhone · Settings › Insight depth · 393 × 852 pt</span></div>
+    </div>
+  </div>
+
+  <h4>Watch touchpoints</h4>
+  <div class="watchset">
+    <div>
+      <div class="watchcase"><div class="wc w40"><div class="wpad">
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:4px">SUMMARY</div>
+        <div style="display:flex;align-items:baseline;gap:6px">
+          <div class="metric" style="font-size:32px;color:var(--semantic-warning)">14.6</div>
+          <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--semantic-warning)">HIGH</div>
+        </div>
+        <div style="font-size:12px;color:#D6D6D8;line-height:1.3;margin-top:4px">1.9× your 4-week average.</div>
+        <div style="height:1px;background:var(--stroke-divider);margin:8px 0"></div>
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:5px">DRIVERS</div>
+        <div style="display:flex;font-size:12px;margin-bottom:3px"><span>Duration</span><span style="margin-left:auto;color:var(--semantic-warning)">+42%</span></div>
+        <div style="display:flex;font-size:12px"><span>Z4–5 time</span><span style="margin-left:auto;color:var(--semantic-warning)">+61%</span></div>
+        <div style="position:absolute;left:8px;right:8px;bottom:8px;font-size:11px;color:var(--text-tertiary)">More on iPhone ›</div>
+      </div></div></div>
+      <div class="wcap"><b>B-w1 · Post-workout Summary drawer</b>40mm · 162 × 197 pt. Two drivers is the
+        fit ceiling at the floor canvas. Observational only — no "take tomorrow off."</div>
+    </div>
+
+    <div>
+      <div class="watchcase"><div class="wc w49"><div class="wpad">
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:5px">SUMMARY · STRAIN</div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <div class="metric" style="font-size:40px;color:var(--semantic-warning)">14.6</div>
+          <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:var(--semantic-warning)">HIGH</div>
+        </div>
+        <div style="font-size:13px;color:#D6D6D8;line-height:1.32;margin-top:4px">1.9× your 4-week average
+          for a Tuesday.</div>
+        <div style="height:1px;background:var(--stroke-divider);margin:9px 0"></div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:6px">WHAT BUILT IT</div>
+        <div style="display:flex;font-size:13px;margin-bottom:4px"><span>Duration</span><span style="margin-left:auto;color:var(--semantic-warning)">+42%</span></div>
+        <div style="display:flex;font-size:13px;margin-bottom:4px"><span>Zone 4–5 time</span><span style="margin-left:auto;color:var(--semantic-warning)">+61%</span></div>
+        <div style="display:flex;font-size:13px"><span>Avg HR</span><span style="margin-left:auto;color:var(--semantic-neutral)">+3 bpm</span></div>
+        <div style="position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center">
+          <span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span>
+          <span style="margin-left:auto;font-size:11px;color:var(--text-tertiary)">More on iPhone ›</span>
+        </div>
+      </div></div></div>
+      <div class="wcap"><b>B-w2 · Same drawer, large canvas</b>49mm Ultra 3 · 211 × 257 pt. Third driver
+        plus the grade badge fit. Grade appears on the wrist only where a footer row survives.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">Trade-offs</h4>
+    <p style="margin-bottom:6px"><b>Wins:</b> zero notification-fatigue risk; the most defensible
+    trust model in the set (the app never asserts anything it doesn't immediately decompose); cheapest
+    to keep correct, because each claim lives next to the number it explains and can't drift; degrades
+    gracefully — a missing driver just isn't rendered.</p>
+    <p style="margin-bottom:6px"><b>Costs:</b> reaches only users who already open the app. A
+    Tier-A finding about sleep regularity will never find the user who doesn't tap the Sleep dial.
+    The 15:30 caffeine insight has no home at all — there's no moment where the user thinks to look
+    for it.</p>
+    <p style="margin-bottom:0"><b>Risk to watch:</b> depth without an entry ritual can feel inert.
+    Watch for "I know it's in there somewhere" — the classic symptom of a well-built layer nobody
+    visits. The one-line subtitle in B1 is doing enormous work and should be usability-tested
+    specifically as an affordance.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== FLOW C ============================== -->
+<section id="flowc">
+  <div class="eyebrow">Direction C</div>
+  <h2>Monday Report — a written weekly assessment</h2>
+  <p class="lede">One notification a week. A prose assessment of the week, with the week's own data
+  embedded as exhibits and numbered citations running down the page like a paper. Lives permanently in
+  History → Reports.</p>
+
+  <div class="grid3">
+    <div class="card"><h4 style="margin-top:0">Time-relevant</h4><p style="font-size:14px;margin:0">
+      Relevant to the <b>weekly</b> horizon, and only that. Load spikes, sleep-regularity SD and
+      behaviour associations are all week-scale quantities — showing them daily is showing noise. Gated
+      on ≥5 days of data (WHOOP's own rule, audit §17).</p></div>
+    <div class="card"><h4 style="margin-top:0">Discoverable</h4><p style="font-size:14px;margin:0">
+      A new <b>Reports</b> section pinned at the top of History. Discoverable by browsing even if every
+      notification is off, and past reports accumulate into a readable record — the only direction where
+      insight has a memory.</p></div>
+    <div class="card"><h4 style="margin-top:0">Trustworthy</h4><p style="font-size:14px;margin:0">
+      Highest-ceiling and highest-risk. Prose can hold nuance no card can ("this went up, and that
+      cuts both ways") — but prose is also where causal language sneaks in. Inline superscripts plus a
+      References block make provenance a visible spine.</p></div>
+  </div>
+
+  <h4>Trigger + timing table</h4>
+  <div class="tablewrap"><table>
+    <tr><th>Section</th><th>Trigger</th><th>Timing</th><th>Citations</th><th style="width:118px">Grade</th></tr>
+    <tr><td>Report exists at all</td><td>≥5 days of data in the week</td><td>Monday 07:00 local</td><td>—</td><td>—</td></tr>
+    <tr><td>Opening verdict</td><td>Always</td><td>Monday</td><td>Bellenger 2016 · <span class="mono">26888648</span></td><td><span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span></td></tr>
+    <tr><td>Sleep regularity</td><td>Bedtime SD computed over 7 nights</td><td>Monday</td><td>Windred 2024 · <span class="mono">37738616</span>; Huang 2020 · <span class="mono">32138974</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Load vs 4-week base</td><td>Acute:chronic computed</td><td>Monday</td><td>Qin 2025 · <span class="mono">41029871</span></td><td><span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span></td></tr>
+    <tr><td>Behaviour associations</td><td>Gate satisfied per behaviour</td><td>Monday</td><td>de Zambotti 2021 · <span class="mono">32663278</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Intensity distribution</td><td>Zone minutes available</td><td>Monday</td><td>Milanović 2015 · <span class="mono">26243014</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+    <tr><td>Monthly deep-dive</td><td>First Monday of month</td><td>Monthly 07:00</td><td>Lang 2024 · <span class="mono">38599681</span></td><td><span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span></td></tr>
+  </table></div>
+
+  <h3>Flow</h3>
+  <div class="strip">
+
+    <!-- C1 -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span></span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body" style="display:flex;flex-direction:column;align-items:center;padding-top:26px">
+          <div class="t-cap" style="font-size:20px;font-weight:500">Monday, 4 August</div>
+          <div class="metric" style="font-size:82px;line-height:1.02;margin-top:2px">7:00</div>
+          <div style="width:100%;margin-top:150px">
+            <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:14px 15px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+                <div style="width:18px;height:18px;border-radius:5px;background:var(--accent-brand)"></div>
+                <span class="t-label-s" style="color:var(--text-primary)">TRAIN</span>
+                <span class="t-cap-s" style="margin-left:auto">now</span>
+              </div>
+              <div class="t-body" style="font-weight:600;margin-bottom:2px">Your week, 28 Jul – 3 Aug</div>
+              <div class="t-body-2" style="font-size:15px">Load up 34% on your 4-week base while bedtime
+                spread widened to 94 min. 6 minutes to read.</div>
+            </div>
+            <div style="text-align:center;margin-top:14px" class="t-cap-s">One notification per week ·
+              07:00 Monday · skipped entirely on weeks with under 5 days of data</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C1</span><span class="t">Trigger — the weekly ritual</span>
+        <span class="s">A named, predictable cadence is itself a trust signal (audit §26.7): slow
+        metrics get slow, announced updates, which stops users reading noise as signal. Naming the read
+        time sets an honest expectation for a long artefact.</span>
+        <span class="surf">iPhone lock screen · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- C2 history -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:02</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="lg">History</div><div class="act">Filter</div></div>
+          <div class="t-label-s" style="margin-bottom:8px">REPORTS</div>
+
+          <div class="tile" style="border-radius:14px;padding:16px;margin-bottom:8px;border:1px solid rgba(64,200,224,0.35)">
+            <div style="display:flex;align-items:center;margin-bottom:8px">
+              <span class="t-label-s" style="color:var(--accent-brand)">NEW</span>
+              <span class="t-cap" style="margin-left:auto">6 min read</span></div>
+            <div class="t-body" style="font-size:18px;font-weight:640;line-height:1.28;margin-bottom:6px">
+              Week of 28 July</div>
+            <div class="t-body-2" style="font-size:15px">A hard week absorbed unevenly: load rose 34%
+              while your sleep timing spread out.</div>
+            <div class="divider"></div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span></span>
+              <span class="grade b"><span class="bars"><i></i><i></i><i></i></span><span class="gl">B</span></span>
+              <span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span></span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-secondary)">7 citations</span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Week of 21 July</div>
+              <div class="t-cap-s">Steadiest sleep timing in 6 weeks</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span></div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">July · monthly</div>
+              <div class="t-cap-s">VO₂ max trend, 6-month view</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span></div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center;opacity:.55">
+            <div><div class="t-body" style="font-size:15px">Week of 14 July</div>
+              <div class="t-cap-s">Not generated · 3 days of data</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span></div>
+
+          <div class="t-label-s" style="margin:18px 0 8px">WORKOUTS</div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Threshold Ride</div>
+              <div class="t-cap-s">Sun 3 Aug · 62 min · strain 14.6</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span></div>
+          <div class="row" style="display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Easy Run</div>
+              <div class="t-cap-s">Sat 2 Aug · 38 min · strain 8.1</div></div>
+            <span style="margin-left:auto;color:var(--text-tertiary)">›</span></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><svg width="22" height="20" viewBox="0 0 22 20"><rect x="1" y="7" width="6" height="12" rx="2" fill="currentColor"/><rect x="8" y="1" width="6" height="18" rx="2" fill="currentColor"/><rect x="15" y="11" width="6" height="8" rx="2" fill="currentColor"/></svg>Dashboard</div>
+          <div class="tab on"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 5v5l3.5 2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>History</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="9" width="16" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="2" y="15" width="16" height="3" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Stacks</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="16" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Screens</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/></svg>Settings</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C2</span><span class="t">Home — Reports pinned atop History</span>
+        <span class="s">History is already the "look back" tab, so reports inherit an existing mental
+        model rather than asking for a sixth tab. The three grade badges on the card preview the
+        evidence mix before opening — and the greyed "Not generated · 3 days of data" row makes the
+        gate visible in the browse list, not only inside the artefact.</span>
+        <span class="surf">iPhone · History tab · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- C3 report top -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:03</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ History</div><div class="act">Share</div></div>
+          <div class="t-label-s" style="margin-bottom:6px">WEEKLY ASSESSMENT · 28 JUL – 3 AUG</div>
+          <div style="font-size:27px;font-weight:660;letter-spacing:-0.025em;line-height:1.2;margin-bottom:12px">
+            A hard week, absorbed unevenly.</div>
+
+          <div class="t-body-2" style="margin-bottom:10px">You trained four times for 3 h 41 m — 34% more
+            than your four-week average. Your recovery scores didn't fall in response, which is genuinely
+            ambiguous: HRV rises both in athletes adapting well and in athletes who are overreached, so
+            the number can't settle it either way.<sup style="color:var(--accent-brand)">1</sup></div>
+
+          <div class="t-body-2" style="margin-bottom:12px">The clearer signal this week isn't training.
+            It's <b>when you went to bed</b>.</div>
+
+          <div class="tile" style="border-radius:10px;padding:14px;margin-bottom:12px">
+            <div class="t-label-s" style="margin-bottom:10px">EXHIBIT · BEDTIME SPREAD</div>
+            <svg width="329" height="76" viewBox="0 0 329 76">
+              <rect x="0" y="28" width="329" height="20" fill="rgba(64,200,224,0.10)"/>
+              <line x1="0" y1="38" x2="329" y2="38" stroke="#40C8E0" stroke-width="1" stroke-dasharray="3 4"/>
+              <g fill="#FFFFFF">
+                <circle cx="30" cy="52" r="4"/><circle cx="72" cy="26" r="4"/><circle cx="114" cy="60" r="4"/>
+                <circle cx="156" cy="20" r="4"/><circle cx="198" cy="64" r="4"/><circle cx="240" cy="32" r="4"/>
+              </g>
+              <circle cx="282" cy="10" r="5" fill="#FFD60A"/>
+              <text x="0" y="74" fill="#6E6E73" font-size="10" font-family="system-ui">Mon</text>
+              <text x="266" y="74" fill="#6E6E73" font-size="10" font-family="system-ui">Sun</text>
+            </svg>
+            <div class="divider"></div>
+            <div style="display:flex"><span class="t-cap">This week SD</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--semantic-caution)">94 min</span></div>
+            <div style="display:flex;margin-top:3px"><span class="t-cap">Your 4-week SD</span>
+              <span class="t-cap" style="margin-left:auto;color:var(--text-primary)">41 min</span></div>
+          </div>
+
+          <div class="t-body-2" style="margin-bottom:10px">Your bedtime spread more than doubled, to a
+            94-minute standard deviation. That matters more than it sounds: across two independent UK
+            Biobank analyses, <b>sleep timing regularity out-predicted sleep duration</b> for mortality
+            risk.<sup style="color:var(--accent-brand)">2,3</sup> In a separate cohort, bedtime variability
+            above roughly 90 minutes was associated with a higher rate of cardiovascular
+            events.<sup style="color:var(--accent-brand)">4</sup></div>
+
+          <div class="t-body-2" style="margin-bottom:0">Those are population findings, not a statement
+            about you. What they justify is a design decision on our side: we treat consistency as a
+            first-class metric rather than a footnote to duration.</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C3</span><span class="t">Report top — prose with data as exhibits</span>
+        <span class="s">The counterintuitive hero: regularity beats duration. Prose earns its keep here
+        because the finding needs a "that matters more than it sounds" turn no card can hold. Superscripts
+        are tappable and scroll to References — familiar from every paper the claim comes from.</span>
+        <span class="surf">iPhone · report, section 1 of 5 · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- C4 behaviour -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:05</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ History</div><div class="act">Share</div></div>
+          <div class="t-label-s" style="margin-bottom:8px">3 · WHAT YOU LOGGED</div>
+
+          <div class="t-body-2" style="margin-bottom:12px">You've logged six behaviours for 61 nights.
+            One has enough data on both sides to describe; the rest don't yet.</div>
+
+          <div class="row" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px;font-weight:600">Alcohol</span>
+              <span class="metric" style="font-size:17px;margin-left:auto;color:var(--semantic-critical)">−4 to −9%</span></div>
+            <div class="t-body-2" style="font-size:14px;margin-top:6px">Nights you logged alcohol were
+              associated with lower next-morning recovery. 17 nights vs 44 without.</div>
+          </div>
+
+          <div class="row" style="margin-bottom:12px;border:1px dashed rgba(255,255,255,0.22);background:rgba(255,255,255,0.06)">
+            <div style="display:flex;align-items:center">
+              <span class="t-body" style="font-size:15px;font-weight:600">Late caffeine · Magnesium · Screen time</span></div>
+            <div class="t-body-2" style="font-size:14px;margin-top:6px">Not enough nights yet — 9, 6 and 11
+              respectively against a 14-night threshold.</div>
+            <div class="divider"></div>
+            <span class="t-cap" style="color:var(--accent-brand)">Why 14? ›</span>
+          </div>
+
+          <div class="t-body-2" style="margin-bottom:10px">The alcohol association lines up with
+            controlled work: in a dose-response laboratory study, evening drinking raised nocturnal heart
+            rate and blunted the normal overnight autonomic recovery, more so at higher
+            doses.<sup style="color:var(--accent-brand)">5</sup> Your data can't prove that mechanism —
+            it's uncontrolled and you chose the drinking nights — but it points the same direction.</div>
+
+          <div style="border-left:2px solid var(--semantic-caution);padding-left:12px;margin-bottom:12px">
+            <div class="t-label-s" style="color:var(--semantic-caution);margin-bottom:4px">HOW TO READ THIS SECTION</div>
+            <div class="t-body-2" style="font-size:15px">Six behaviours against four outcomes is 24
+              comparisons on about 60 nights. At that scale some apparent effects are chance. We show
+              ranges, gate at 14 nights per side, and only surface the largest three.</div>
+          </div>
+
+          <div class="t-label-s" style="margin:18px 0 8px">4 · INTENSITY DISTRIBUTION</div>
+          <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px">
+            <div style="width:52%;background:var(--semantic-neutral)"></div>
+            <div style="width:20%;background:var(--semantic-info)"></div>
+            <div style="width:9%;background:var(--semantic-success)"></div>
+            <div style="width:12%;background:var(--semantic-caution)"></div>
+            <div style="width:7%;background:var(--semantic-critical)"></div>
+          </div>
+          <div class="t-cap-s">Z1 52% · Z2 20% · Z3 9% · Z4 12% · Z5 7%</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C4</span><span class="t">Behaviour section — gate + multiplicity, in prose</span>
+        <span class="s">Prose lets the gate be <i>argued</i> rather than merely displayed, and lets us do
+        something no card can: corroborate the user's own uncontrolled association against a controlled
+        lab study, while saying plainly why theirs is weaker. Locked behaviours are collapsed into one
+        row so the gate doesn't dominate the page.</span>
+        <span class="surf">iPhone · report, section 3–4 of 5 · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- C5 references -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:08</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ History</div><div class="act">Share</div></div>
+          <div class="t-label-s" style="margin-bottom:10px">REFERENCES</div>
+
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <span class="metric" style="font-size:15px;color:var(--accent-brand);padding-top:2px">1</span>
+            <div style="flex:1">
+              <div class="t-body" style="font-size:15px;font-weight:600;line-height:1.3">Monitoring Athletic
+                Training Status Through Autonomic Heart Rate Regulation</div>
+              <div class="t-cap" style="margin:3px 0 5px">Bellenger CR et al. · Sports Med · 2016</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="grade c"><span class="bars"><i></i><i></i><i></i></span><span class="gl">C</span><span class="gw">Ambiguous</span></span>
+                <span class="mono" style="color:var(--text-secondary);margin-left:auto">PMID 26888648</span></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <span class="metric" style="font-size:15px;color:var(--accent-brand);padding-top:2px">2</span>
+            <div style="flex:1">
+              <div class="t-body" style="font-size:15px;font-weight:600;line-height:1.3">Sleep regularity is
+                a stronger predictor of mortality risk than sleep duration</div>
+              <div class="t-cap" style="margin:3px 0 5px">Windred DP et al. · Sleep · 2024</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Large cohort</span></span>
+                <span class="mono" style="color:var(--text-secondary);margin-left:auto">PMID 37738616</span></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <span class="metric" style="font-size:15px;color:var(--accent-brand);padding-top:2px">3</span>
+            <div style="flex:1">
+              <div class="t-body" style="font-size:15px;font-weight:600;line-height:1.3">Sleep regularity and
+                mortality: a prospective analysis in the UK Biobank</div>
+              <div class="t-cap" style="margin:3px 0 5px">Cribb L et al. · eLife · 2023</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Large cohort</span></span>
+                <span class="mono" style="color:var(--text-secondary);margin-left:auto">PMID 37995126</span></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+
+          <div style="display:flex;gap:10px;margin-bottom:12px">
+            <span class="metric" style="font-size:15px;color:var(--accent-brand);padding-top:2px">4</span>
+            <div style="flex:1">
+              <div class="t-body" style="font-size:15px;font-weight:600;line-height:1.3">Sleep Irregularity and
+                Risk of Cardiovascular Events (MESA)</div>
+              <div class="t-cap" style="margin:3px 0 5px">Huang T et al. · J Am Coll Cardiol · 2020</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Large cohort</span></span>
+                <span class="mono" style="color:var(--text-secondary);margin-left:auto">PMID 32138974</span></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <span class="metric" style="font-size:15px;color:var(--accent-brand);padding-top:2px">5</span>
+            <div style="flex:1">
+              <div class="t-body" style="font-size:15px;font-weight:600;line-height:1.3">Impact of evening
+                alcohol on nocturnal autonomic and cardiovascular function</div>
+              <div class="t-cap" style="margin:3px 0 5px">de Zambotti M et al. · Sleep · 2021</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="grade a"><span class="bars"><i></i><i></i><i></i></span><span class="gl">A</span><span class="gw">Lab dose-response</span></span>
+                <span class="mono" style="color:var(--text-secondary);margin-left:auto">PMID 32663278</span></div>
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:12px">
+            <div class="t-cap-s">Train is not a medical device. Nothing in this report diagnoses,
+              treats, or prescribes. Population findings describe groups, not individuals. If a trend
+              here concerns you, take it to a clinician — you can share this report as a PDF.</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C5</span><span class="t">References — provenance as a visible spine</span>
+        <span class="s">The strongest trust artefact in the gallery, and nearly free: it's the evidence
+        library rendered. Grade badges here let a user audit the report's evidence mix in one scan —
+        one C and four As tells them where the soft claim was. Share-as-PDF is deliberate: it makes the
+        report legible to a clinician, which is the honest destination for a worrying trend.</span>
+        <span class="surf">iPhone · report, references · 393 × 852 pt</span></div>
+    </div>
+
+    <!-- C6 gate/settings -->
+    <div class="step">
+      <div class="phone"><div class="notch"></div><div class="safe">
+        <div class="statusbar"><span>7:09</span><span class="rt">▮▮▮ ⏻</span></div>
+        <div class="body">
+          <div class="navbar"><div class="act">‹ History</div><div class="act"></div></div>
+          <div class="t-label-s" style="margin-bottom:8px">WEEK OF 14 JULY</div>
+          <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:18px 16px;margin-bottom:16px">
+            <div class="t-body" style="font-size:18px;font-weight:640;margin-bottom:8px">
+              We didn't write this one.</div>
+            <div class="t-body-2" style="font-size:15px;margin-bottom:12px">You wore your watch on 3 of
+              7 nights. A weekly assessment built on 3 nights would describe your watch-wearing habits,
+              not your week.</div>
+            <div class="scoreline" style="margin:0 0 6px"><div class="bar"><i style="width:43%;background:var(--text-secondary)"></i></div>
+              <span class="t-cap-s" style="font-variant-numeric:tabular-nums">3/5</span></div>
+            <div class="t-cap-s">Reports need 5 days. Nothing is lost — the underlying data is still
+              in your history and still counts toward your baselines.</div>
+          </div>
+
+          <div class="t-label-s" style="margin-bottom:8px">REPORT SETTINGS</div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Monday notification</div>
+              <div class="t-cap-s">07:00 local</div></div>
+            <div style="margin-left:auto;width:51px;height:31px;border-radius:16px;background:var(--accent-brand);position:relative">
+              <div style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff"></div></div>
+          </div>
+          <div class="row" style="margin-bottom:8px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Monthly deep-dive</div>
+              <div class="t-cap-s">First Monday · VO₂ max, 6-month trends</div></div>
+            <div style="margin-left:auto;width:51px;height:31px;border-radius:16px;background:var(--accent-brand);position:relative">
+              <div style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff"></div></div>
+          </div>
+          <div class="row" style="margin-bottom:14px;display:flex;align-items:center">
+            <div><div class="t-body" style="font-size:15px">Deliver silently</div>
+              <div class="t-cap-s">Report still generates; no alert, badge only</div></div>
+            <div style="margin-left:auto;width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,0.18);position:relative">
+              <div style="position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff"></div></div>
+          </div>
+          <div class="t-cap">Turning the notification off never turns the report off. Reports accumulate
+            in History whether or not you're told about them.</div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="stepcap"><span class="n">C6</span><span class="t">Gate state + snooze</span>
+        <span class="s">The ≥5-day gate rendered as a designed page with its own reasoning and a
+        progress bar — and a reassurance that the data still counts, which defuses the "wasted week"
+        feeling. "Deliver silently" separates <i>generation</i> from <i>alerting</i>, so a
+        notification-averse user keeps the artefact.</span>
+        <span class="surf">iPhone · report gate + settings · 393 × 852 pt</span></div>
+    </div>
+  </div>
+
+  <h4>Watch touchpoints — deliberately minimal</h4>
+  <div class="watchset">
+    <div>
+      <div class="watchcase"><div class="wc w40"><div class="wpad">
+        <div style="display:flex;align-items:center;gap:5px;margin-bottom:6px">
+          <div style="width:11px;height:11px;border-radius:3px;background:var(--accent-brand)"></div>
+          <span style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary)">TRAIN</span></div>
+        <div style="font-size:15px;font-weight:600;line-height:1.24;margin-bottom:5px">Your week is ready</div>
+        <div style="font-size:12px;line-height:1.32;color:#D6D6D8">Load +34%. Bedtime spread widened to 94 min.</div>
+        <div style="position:absolute;left:8px;right:8px;bottom:8px">
+          <div style="background:rgba(255,255,255,0.12);border-radius:10px;padding:7px;font-size:12px;text-align:center">Read on iPhone</div>
+        </div>
+      </div></div></div>
+      <div class="wcap"><b>C-w1 · Monday notification</b>40mm · 162 × 197 pt. Headline + the two numbers,
+        then hand off. A 6-minute prose report has no business on a 162 pt canvas — the watch's only job
+        is to say the artefact exists.</div>
+    </div>
+
+    <div>
+      <div class="watchcase"><div class="wc w40"><div class="wpad">
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--text-secondary);margin-bottom:6px">THIS WEEK</div>
+        <div style="display:flex;align-items:baseline;gap:5px">
+          <div class="metric" style="font-size:26px">94</div><div style="font-size:12px;color:var(--text-secondary)">min</div></div>
+        <div style="font-size:11px;color:var(--text-tertiary);line-height:1.3;margin-top:2px">bedtime spread<br>4-wk avg 41</div>
+        <div style="height:1px;background:var(--stroke-divider);margin:8px 0"></div>
+        <div style="display:flex;align-items:baseline;gap:5px">
+          <div class="metric" style="font-size:26px;color:var(--semantic-warning)">+34</div><div style="font-size:12px;color:var(--text-secondary)">%</div></div>
+        <div style="font-size:11px;color:var(--text-tertiary);line-height:1.3;margin-top:2px">load vs 4-wk base</div>
+      </div></div></div>
+      <div class="wcap"><b>C-w2 · Weekly complication / Smart Stack</b>40mm · 162 × 197 pt. Two week-scale
+        numbers, updated once a week — an honest use of a slow-cadence complication.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">Trade-offs</h4>
+    <p style="margin-bottom:6px"><b>Wins:</b> lowest notification-fatigue risk with a real push
+    (1/week); the only direction with <b>memory</b> — reports accumulate into something a user rereads
+    and can hand to a clinician; the only format that can hold a nuanced or self-undermining claim
+    ("this is ambiguous, here's why"); cheapest high-perceived-value feature in the whole audit (§17)
+    because it's aggregation, not sensing.</p>
+    <p style="margin-bottom:6px"><b>Costs:</b> a week is the wrong horizon for most decisions.
+    Nothing here helps at 07:10 Tuesday or 15:30 Thursday. Prose is expensive to keep compliant —
+    every template branch is a place a causal verb can hide, and R1–R4 are far harder to lint over
+    generated sentences than over card slots. Read-completion will be low; the peak-end payoff depends
+    on a user finishing something long.</p>
+    <p style="margin-bottom:0"><b>Risk to watch:</b> template prose that reads as generated. The
+    fix isn't more variety — it's admitting the ambiguity ("your recovery didn't fall, which is
+    genuinely ambiguous"), because that's the sentence no generic template writes.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================== MATRIX ============================== -->
+<section id="matrix">
+  <div class="eyebrow">Convergence</div>
+  <h2>Comparison matrix</h2>
+  <p>Scored 1–5. Build cost is inverted (5 = cheapest). Fatigue risk is inverted (5 = lowest risk).
+  Cost estimates use Claude-built hours plus Rob's review time, per the project's velocity model.</p>
+
+  <div class="tablewrap"><table class="matrix">
+    <tr>
+      <th style="width:210px">Criterion</th>
+      <th style="width:170px">A · Morning Brief</th>
+      <th style="width:170px">B · Why This Score</th>
+      <th style="width:170px">C · Monday Report</th>
+      <th>Note</th>
+    </tr>
+    <tr>
+      <td><b>Time-relevance</b></td>
+      <td class="score" style="color:var(--semantic-success)">5</td>
+      <td class="score" style="color:var(--semantic-caution)">3</td>
+      <td class="score" style="color:var(--semantic-warning)">2</td>
+      <td>A owns the moment. B is perfectly timed but only for users who show up. C is only ever right about week-scale claims.</td>
+    </tr>
+    <tr>
+      <td><b>Discoverability</b></td>
+      <td class="score" style="color:var(--semantic-success)">5</td>
+      <td class="score" style="color:var(--semantic-warning)">2</td>
+      <td class="score" style="color:var(--semantic-caution)">4</td>
+      <td>A is unmissable. B depends entirely on one subtitle being read as an affordance. C is browsable and accumulates.</td>
+    </tr>
+    <tr>
+      <td><b>Trustworthiness</b></td>
+      <td class="score" style="color:var(--semantic-caution)">3</td>
+      <td class="score" style="color:var(--semantic-success)">5</td>
+      <td class="score" style="color:var(--semantic-caution)">4</td>
+      <td>B decomposes every score it shows — the strongest structural defence. C's References block is powerful but prose is where causal verbs hide. A's card format pressures copy toward punchy, i.e. toward permissive.</td>
+    </tr>
+    <tr>
+      <td><b>Build cost</b> (5 = cheapest)</td>
+      <td class="score" style="color:var(--semantic-warning)">2</td>
+      <td class="score" style="color:var(--semantic-caution)">4</td>
+      <td class="score" style="color:var(--semantic-success)">4</td>
+      <td>A needs an eligibility ranker, scheduling, wake detection, dismissal memory. B is view work over data the scores already compute. C is aggregation plus a template engine.</td>
+    </tr>
+    <tr>
+      <td><b>Notification fatigue</b> (5 = lowest risk)</td>
+      <td class="score" style="color:var(--semantic-critical)">1</td>
+      <td class="score" style="color:var(--semantic-success)">5</td>
+      <td class="score" style="color:var(--semantic-caution)">4</td>
+      <td>A ships a daily interrupt whose failure mode is silent opt-out. B never interrupts. C interrupts weekly, with a "deliver silently" escape.</td>
+    </tr>
+    <tr style="background:rgba(255,255,255,0.03)">
+      <td><b>Total</b></td>
+      <td class="score">16</td>
+      <td class="score">19</td>
+      <td class="score">18</td>
+      <td class="muted">Totals are a tiebreak, not the argument — read the rows.</td>
+    </tr>
+    <tr>
+      <td><b>Handles the Bellenger constraint</b></td>
+      <td>Adequate — caveat must be re-stated per card</td>
+      <td><b>Structurally</b> — the caveat is a permanent block under every score</td>
+      <td>Well — prose can argue the ambiguity</td>
+      <td>B is the only direction where the constraint is enforced by layout rather than by copy discipline.</td>
+    </tr>
+    <tr>
+      <td><b>Handles the minimum-n gate</b></td>
+      <td>Well — locked card sits in the hand</td>
+      <td>Well — locked row beside unlocked rows</td>
+      <td><b>Best</b> — prose can explain multiplicity</td>
+      <td>All three work. C alone can justify the threshold in the same breath as applying it.</td>
+    </tr>
+    <tr>
+      <td><b>Rough effort</b></td>
+      <td>~2 days Claude + ranker design decisions Rob must make</td>
+      <td>~1–1.5 days Claude + copy pass</td>
+      <td>~1.5–2 days Claude + a real editorial pass on templates</td>
+      <td>External blocker for A only: notification permission prompt and its own onboarding moment.</td>
+    </tr>
+  </table></div>
+</section>
+
+<!-- ============================== REC ============================== -->
+<section id="rec">
+  <div class="eyebrow">Recommendation</div>
+  <h2>Ship B first. Then C. Treat A as a channel, not a direction.</h2>
+
+  <div class="rec">
+    <p style="margin-bottom:10px"><b>B · Why This Score is the foundation</b>, and it should ship
+    alone first. Its structure is what makes the Bellenger constraint <i>enforceable</i> rather than
+    merely <i>agreed</i>: when every score is legally required to render its drivers plus a "what this
+    doesn't mean" block, a permissive sentence has nowhere to live. Neither A nor C has that property
+    — both depend on a writer remembering the rule. It is also the cheapest to build, degrades most
+    gracefully with sparse Apple Watch data, and carries zero notification risk while Train is still
+    earning the right to interrupt anyone.</p>
+
+    <p style="margin-bottom:10px"><b>C · Monday Report is the second release</b>, and it's what
+    fixes B's one real weakness: discoverability. A weekly ritual gives insight a front door and a
+    memory, and the References block turns the evidence library from a design input into a visible
+    product asset. It's also the highest effort-to-value ratio in the entire WHOOP audit (§17) — pure
+    aggregation over data Train already stores.</p>
+
+    <p style="margin-bottom:10px"><b>A is not a third direction — it's a delivery channel for the
+    other two.</b> Once B exists, the morning brief is a surfacing layer over drawer content, and once
+    C exists, the Monday push is already A's cadence. Building A first means building an eligibility
+    ranker before you know what content it's ranking, and spending Train's one-time notification-
+    permission moment on a daily interrupt whose opt-out you'll never see. Ship it third, as
+    "surface tomorrow morning" toggles on insights that already exist.</p>
+
+    <p style="margin-bottom:0"><b>Sequenced, they compose:</b> B builds the vocabulary (drivers,
+    grades, gate states), C builds the narrative layer and the archive, A schedules what B and C
+    already produce. Three directions, one system — which is the only way this stays maintainable as
+    the library grows past 73 citations.</p>
+  </div>
+
+  <h3>What I'd change regardless of which direction wins</h3>
+  <ol style="color:#D6D6D8;max-width:78ch">
+    <li style="margin-bottom:8px">Replace <span class="mono">RecoveryBand.guidance</span> now. The
+    static replacements in the ruleset are a one-line-per-band change with no architectural cost, and
+    every day they stay shipped is a day the app is making a claim the literature contradicts.</li>
+    <li style="margin-bottom:8px">Make the evidence-grade badge a shared component in
+    <span class="mono">TrainMetricViews</span> before the first insight ships. If each surface invents
+    its own, the "tell A from C at a glance" promise dies in month two.</li>
+    <li style="margin-bottom:8px">Build the minimum-n gate before building any behaviour ranking. The
+    gate is the harder design and the easier thing to skip under deadline pressure.</li>
+    <li style="margin-bottom:0">Add "nothing to report" as a designed, positive state everywhere. A
+    boring, well-regulated week is a good outcome and the app should be able to say so without
+    manufacturing an insight.</li>
+  </ol>
+</section>
+
+<footer>
+  Train · DESIGN/explorations/b-insights-flows · Every colour, size, spacing and radius bound to
+  <span class="mono">DesignTokens.swift</span> via the design-token digest. Every citation traces to
+  <span class="mono">DESIGN/research/insights-evidence-library.md</span> — no invented papers, no
+  invented PMIDs. Rulings and open questions in <span class="mono">NOTES.md</span>.
+</footer>
+
+</main>
+</body>
+</html>

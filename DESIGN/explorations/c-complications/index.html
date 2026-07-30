@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train — Complications &amp; Lego Layout Explorations</title>
+<style>
+:root{
+  /* ==== tokens transcribed from DesignTokens.swift — do not invent ==== */
+  --surface-bg:#000000;
+  --surface-raised:rgba(255,255,255,0.12);
+  --surface-raised-strong:rgba(255,255,255,0.18);
+  --stroke-divider:rgba(255,255,255,0.12);
+  --text-primary:#FFFFFF;
+  --text-secondary:#98989D;
+  --text-tertiary:#6E6E73;
+  --neutral:#8E8E93;
+  --info:#0A84FF;
+  --success:#30D158;
+  --caution:#FFD60A;
+  --warning:#FF9F0A;
+  --critical:#FF453A;
+  --brand:#40C8E0;
+  /* gallery chrome only — NOT product tokens */
+  --page:#0B0B0C;
+  --panel:#141416;
+  --panel-2:#1B1B1E;
+  --hair:rgba(255,255,255,0.09);
+}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{
+  margin:0;background:var(--page);color:#E9E9EC;
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
+
+/* ---------- page chrome ---------- */
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--hair);margin-bottom:28px}
+h1{font:600 34px/1.15 -apple-system,system-ui;letter-spacing:-0.02em;margin:0 0 10px}
+.sub{color:var(--text-secondary);max-width:62ch;font-size:15px}
+nav.toc{position:sticky;top:0;z-index:50;background:rgba(11,11,12,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--hair);margin:0 -24px 32px;padding:10px 24px}
+nav.toc .row{display:flex;gap:6px;flex-wrap:wrap}
+nav.toc a{font-size:11.5px;letter-spacing:.02em;color:var(--text-secondary);
+  border:1px solid var(--hair);border-radius:10px;padding:4px 9px;background:var(--panel)}
+nav.toc a:hover{color:#fff;background:var(--panel-2);text-decoration:none}
+nav.toc a.p2{border-color:rgba(64,200,224,.35);color:var(--brand)}
+
+section{margin:0 0 64px;scroll-margin-top:64px}
+h2{font:600 24px/1.2 -apple-system,system-ui;letter-spacing:-0.015em;margin:0 0 6px}
+h2 .kicker{display:block;font:600 11px/1.4 -apple-system,system-ui;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--brand);margin-bottom:6px}
+h3{font:600 16px/1.3 -apple-system,system-ui;margin:32px 0 4px}
+h4{font:600 13px/1.3 -apple-system,system-ui;margin:20px 0 6px;color:#D7D7DC}
+p{margin:8px 0;max-width:78ch;color:#C9C9CE}
+p.lede{color:#E9E9EC;font-size:15px}
+small,.small{font-size:12px;color:var(--text-secondary)}
+code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel-2);
+  padding:1px 5px;border-radius:4px;color:#D2D2D7}
+ul{margin:8px 0;padding-left:20px;max-width:78ch;color:#C9C9CE}
+li{margin:4px 0}
+.rule{height:1px;background:var(--hair);margin:40px 0}
+
+.note{border:1px solid var(--hair);border-left:3px solid var(--brand);background:var(--panel);
+  border-radius:0 10px 10px 0;padding:14px 16px;margin:16px 0;max-width:80ch}
+.note.warn{border-left-color:var(--warning)}
+.note.stop{border-left-color:var(--critical)}
+.note h5{margin:0 0 6px;font:600 12px/1.3 -apple-system,system-ui;letter-spacing:.08em;
+  text-transform:uppercase;color:#fff}
+.note p{margin:4px 0;font-size:13.5px}
+
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:12px 0}
+th,td{border-bottom:1px solid var(--hair);padding:7px 10px;text-align:left;vertical-align:top}
+th{color:var(--text-secondary);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+td code{font-size:11.5px}
+.tw{overflow-x:auto;max-width:100%}
+.yes{color:var(--success);font-weight:600}
+.mid{color:var(--caution);font-weight:600}
+.no{color:var(--critical);font-weight:600}
+
+/* ---------- variation cards ---------- */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-top:14px}
+.vcard{background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:16px}
+.vcard h4{margin:0 0 2px;font-size:14px;color:#fff}
+.vcard .why{font-size:12.5px;color:#BFBFC6;margin:0 0 12px}
+.vcard .to{font-size:11.5px;color:var(--text-secondary);margin:12px 0 0;
+  border-top:1px solid var(--hair);padding-top:10px}
+.vcard .to b{color:#D7D7DC;font-weight:600}
+
+/* ---------- device / mockup scaffolding ---------- */
+.strip{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.scrollrow{overflow-x:auto;max-width:100%;padding-bottom:8px}
+.mk{display:inline-flex;flex-direction:column;gap:6px;align-items:flex-start}
+.mk .cap{font:500 10px/1.3 -apple-system,system-ui;color:var(--text-tertiary);letter-spacing:.02em}
+.mk .cap b{color:var(--text-secondary);font-weight:600}
+.face{background:var(--surface-bg);border-radius:14px;padding:10px;display:inline-flex;
+  align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.06)}
+.face.tight{padding:7px}
+.z18{zoom:1.8}
+.z16{zoom:1.6}
+.z25{zoom:2.5}
+.true{outline:1px dashed rgba(64,200,224,.35);outline-offset:3px}
+.truetag{display:inline-block;font:600 9.5px/1 -apple-system,system-ui;letter-spacing:.08em;
+  color:var(--brand);border:1px solid rgba(64,200,224,.35);border-radius:4px;padding:3px 5px}
+
+/* ---------- the metric type voice ---------- */
+.num{font-family:-apple-system,"SF Compact Rounded","SF Pro Rounded",system-ui;
+  font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary);letter-spacing:-0.01em}
+.n56{font-size:56px;line-height:1}
+.n40{font-size:40px;line-height:1}
+.n32{font-size:32px;line-height:1}
+.n26{font-size:26px;line-height:1}
+.n21{font-size:21px;line-height:1}
+.n17{font-size:17px;line-height:1}
+.unit{font:500 15px/1 -apple-system,system-ui;color:var(--text-secondary)}
+.unit.s{font-size:11px}
+.lbl{font:600 12px/1.1 -apple-system,system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)}
+.lbl.s{font-size:11px}
+.capt{font:500 11px/1.15 -apple-system,system-ui;color:var(--text-secondary)}
+
+/* ---------- accessoryCircular ---------- */
+.circ{position:relative;display:inline-block;width:var(--d,52px);height:var(--d,52px);vertical-align:top}
+.disc{position:absolute;inset:0;border-radius:50%;background:var(--surface-raised)}
+.ring{position:absolute;inset:0;border-radius:50%;
+  --f:0;--c:var(--neutral);--w:6px;--track:rgba(255,255,255,.20);
+  background:conic-gradient(from 225deg,
+    var(--c) 0 calc(var(--f) * 270deg),
+    var(--track) calc(var(--f) * 270deg) 270deg,
+    transparent 270deg 360deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w) + .5px));
+  mask:radial-gradient(circle closest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w) + .5px));}
+.ring.recbands{background:conic-gradient(from 225deg,
+    var(--critical) 0 89deg, var(--caution) 89deg 178deg, var(--success) 178deg 270deg,
+    transparent 270deg 360deg)}
+.ring.strainbands{background:conic-gradient(from 225deg,
+    var(--success) 0 116deg, var(--caution) 116deg 167deg, var(--warning) 167deg 219deg,
+    var(--critical) 219deg 270deg, transparent 270deg 360deg)}
+.mark{position:absolute;inset:0;transform:rotate(calc(225deg + var(--a,0) * 270deg));pointer-events:none}
+.mark::before{content:"";position:absolute;left:50%;top:-1px;width:3px;height:11px;margin-left:-1.5px;
+  border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px #000}
+.notch{position:absolute;inset:0;transform:rotate(calc(225deg + var(--a,0) * 270deg));pointer-events:none}
+.notch::before{content:"";position:absolute;left:50%;top:0px;width:2px;height:var(--w,6px);margin-left:-1px;
+  background:#000;opacity:.9}
+.cc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.cc .lbl.s{font-size:9px;letter-spacing:.05em}
+
+/* ---------- accessoryRectangular ---------- */
+.rect{background:transparent;display:flex;flex-direction:column;justify-content:center;gap:1px;
+  width:var(--rw,160px);height:var(--rh,50px);overflow:hidden}
+.rect .l1{display:flex;align-items:center;gap:4px}
+.rect .l2{display:flex;align-items:baseline;gap:5px}
+.rect .l3{display:flex;align-items:center;gap:4px}
+.band{font:600 11px/1.1 -apple-system,system-ui;letter-spacing:.06em;text-transform:uppercase}
+.ctx{font:500 11px/1.15 -apple-system,system-ui;color:var(--text-secondary);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.linbar{height:4px;border-radius:2px;background:rgba(255,255,255,.20);position:relative;overflow:hidden;flex:1}
+.linbar > i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--c,var(--neutral));width:var(--f,50%)}
+.linbar .tgt{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;left:var(--t,70%)}
+.spark{display:block}
+.bars{display:flex;align-items:flex-end;gap:2px;height:16px}
+.bars i{width:5px;border-radius:1px;background:var(--c,var(--neutral));display:block}
+
+/* ---------- accessoryInline ---------- */
+.inline{display:flex;align-items:center;gap:5px;color:#fff;
+  font:500 15px/1.2 -apple-system,system-ui;white-space:nowrap}
+.inline .g{opacity:.95}
+
+/* ---------- accessoryCorner ---------- */
+.corner{display:block}
+.corner .arc{fill:none}
+.corner text{font-family:-apple-system,system-ui;font-weight:600;letter-spacing:.6px}
+
+/* ---------- glyphs ---------- */
+.g{display:inline-block;vertical-align:middle;color:currentColor}
+svg.g{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.gf{fill:currentColor;stroke:none}
+
+/* ---------- accented rendering mode ---------- */
+.acc .ring{--c:rgba(255,255,255,.95);--track:rgba(255,255,255,.22)}
+.acc .ring.recbands,.acc .ring.strainbands{
+  background:conic-gradient(from 225deg,
+    rgba(255,255,255,.24) 0 89deg, rgba(255,255,255,.52) 89deg 178deg,
+    rgba(255,255,255,.95) 178deg 270deg, transparent 270deg 360deg)}
+.acc .ring.strainbands{
+  background:conic-gradient(from 225deg,
+    rgba(255,255,255,.24) 0 116deg, rgba(255,255,255,.48) 116deg 167deg,
+    rgba(255,255,255,.72) 167deg 219deg, rgba(255,255,255,.95) 219deg 270deg,
+    transparent 270deg 360deg)}
+.acc .num{color:#fff}
+.acc .band{color:rgba(255,255,255,.62)}
+.acc .lbl,.acc .capt,.acc .ctx,.acc .unit{color:rgba(255,255,255,.62)}
+.acc .disc{background:rgba(255,255,255,.07)}
+.acc .linbar > i{background:rgba(255,255,255,.95)}
+.acc .bars i{background:rgba(255,255,255,.62)}
+.acc .bars i.hi{background:rgba(255,255,255,.95)}
+.acc .tint{color:rgba(255,255,255,.95) !important}
+.acc .tintdim{color:rgba(255,255,255,.62) !important}
+.acc .spark [stroke]{stroke:rgba(255,255,255,.95) !important}
+.acc .g{color:rgba(255,255,255,.62)}
+.acc .g.accent{color:#fff}
+.modeframe{border:1px solid var(--hair);border-radius:12px;padding:10px;background:#0E0E10}
+.modeframe > .mt{font:600 9.5px/1 -apple-system,system-ui;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-tertiary);margin-bottom:8px;display:block}
+.modeframe.accm{background:#0E0E10;border-color:rgba(255,255,255,.14)}
+
+/* ---------- part 2: watch canvases ---------- */
+.watch{background:#000;border-radius:34px;border:1px solid rgba(255,255,255,.09);
+  padding:0;position:relative;display:inline-block}
+.canvas{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.canvas.g8{gap:8px}
+.canvas.g12{gap:12px}
+.cell{background:var(--surface-raised);border-radius:6px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;padding:4px}
+.cell.pad8{padding:8px}
+.cell.empty{background:transparent;border:1px dashed rgba(255,255,255,.16)}
+.cell.hdr{justify-content:center}
+.sp3{grid-column:span 3}
+.sp2{grid-column:span 2;grid-row:span 2}
+.r2{grid-row:span 2}
+.gridguide .cell{background:rgba(64,200,224,.10);border:1px solid rgba(64,200,224,.35)}
+.gridguide .cell .t{font:600 9px/1.1 -apple-system,system-ui;color:var(--brand);text-align:center;width:100%}
+.dims{font:500 10px/1.3 ui-monospace,Menlo,monospace;color:var(--text-tertiary)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-secondary);margin:8px 0}
+.legend b{color:#fff;font-weight:600}
+.chip{display:inline-block;border:1px solid var(--hair);border-radius:6px;padding:2px 6px;
+  font:600 10px/1.3 -apple-system,system-ui;color:var(--text-secondary);background:var(--panel-2)}
+.chip.a{border-color:rgba(48,209,88,.4);color:var(--success)}
+.chip.b{border-color:rgba(255,214,10,.4);color:var(--caution)}
+.chip.c{border-color:rgba(10,132,255,.4);color:var(--info)}
+.comp{display:grid;grid-template-columns:auto minmax(240px,1fr);gap:20px;align-items:start;
+  background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:16px;margin:16px 0}
+@media (max-width:760px){.comp{grid-template-columns:1fr}}
+.comp h4{margin:0 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Complications &amp; the Lego Layout System</h1>
+  <p class="sub">Exploration gallery C. Part 1 designs the watch-face / Smart Stack complication set against
+  <code>DESIGN/research/complications-audit.md</code>. Part 2 works through Rob's 3×3 "lego" composition model and
+  gives a straight fit verdict at the 40mm floor. Every color, size and space here is bound to
+  <code>DesignTokens.swift</code> / <code>WatchCanvas.swift</code> — nothing invented.</p>
+</header>
+
+<nav class="toc">
+  <div class="row">
+    <a href="#how">0 · How to read</a>
+    <a href="#recovery">1 · Recovery</a>
+    <a href="#strain">2 · Strain</a>
+    <a href="#target">3 · Strain vs target</a>
+    <a href="#sleep">4 · Sleep</a>
+    <a href="#hrv">5 · HRV trend</a>
+    <a href="#rhr">6 · Resting HR</a>
+    <a href="#load">7 · Weekly load</a>
+    <a href="#trend">8 · Trend arrow study</a>
+    <a href="#workout">9 · Start Workout</a>
+    <a href="#stack">10 · Start Stack</a>
+    <a href="#links">11 · Deep links + rules</a>
+    <a class="p2" href="#lego">12 · Lego: the surface</a>
+    <a class="p2" href="#math">13 · Grid math</a>
+    <a class="p2" href="#blocks">14 · Block vocabulary</a>
+    <a class="p2" href="#compositions">15 · Compositions</a>
+    <a class="p2" href="#tiling">16 · Tiling rules</a>
+    <a class="p2" href="#recipe">17 · vs GridRecipe</a>
+    <a class="p2" href="#recs">18 · Recommendations</a>
+  </div>
+</nav>
+
+<!-- ===================== GLYPH SPRITE ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-heart" viewBox="0 0 16 16"><path d="M8 13.5S1.8 9.9 1.8 5.9A3.4 3.4 0 0 1 8 4.1a3.4 3.4 0 0 1 6.2 1.8c0 4-6.2 7.6-6.2 7.6Z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5 3.5 9H7.4l-.9 5.5L12.8 7H8.4L9 1.5Z"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 16 16"><path d="M1.8 12.4V4.6M1.8 8.2h12.4v4.2M4.8 8.2V6.4h3.1c.9 0 1.6.7 1.6 1.6v.2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.4 9.9A5.8 5.8 0 0 1 6.1 2.6a5.9 5.9 0 1 0 7.3 7.3Z"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 16 16"><path d="M1.4 8h2.3l1.6-4.6L8 12.6l2-6.1L11.4 8h3.2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3.4M8 3 3.6 7.4M8 3l4.4 4.4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v9.6M8 13l4.4-4.4M8 13 3.6 8.6"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 16 16"><path d="M2.6 8h10.8M13.8 8 9.6 4.4M13.8 8l-4.2 3.6"/></symbol>
+  <symbol id="i-run" viewBox="0 0 16 16"><path d="M9.6 3.1a1 1 0 1 0 0-.2ZM8.7 5.4 6.3 6.9l.9 2.6-1.7 3.8M7.2 9.5l3 .9 1.1 3M10.3 6.3l2.2 1.4M5.6 5.1l3.1-1.3"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 16 16"><path d="m8 1.9 6.1 3-6.1 3-6.1-3 6.1-3ZM2.4 8.1 8 10.8l5.6-2.7M2.4 11.2 8 13.9l5.6-2.7"/></symbol>
+  <symbol id="i-target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.1"/><circle cx="8" cy="8" r="2.4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.1" y="3.4" width="11.8" height="10.5" rx="2"/><path d="M2.1 6.6h11.8M5.4 1.9v2.6M10.6 1.9v2.6"/></symbol>
+  <symbol id="i-train" viewBox="0 0 16 16"><path d="M8 1.6 14 8l-6 6.4L2 8l6-6.4Z"/><path d="M8 5.2 10.9 8 8 10.8 5.1 8 8 5.2Z"/></symbol>
+</defs>
+</svg>
+
+<!-- ===================== 0. HOW TO READ ===================== -->
+<section id="how">
+  <h2><span class="kicker">Part 1 · preamble</span>How to read this gallery</h2>
+  <p class="lede">Every complication below is drawn at <b>true pixel size</b> in the markup and then optically
+  enlarged with CSS <code>zoom</code> so you can judge the detail. Where you see the teal dashed outline and the
+  <span class="truetag">1:1</span> tag, that mockup is at <b>real size on your screen</b> — hold your wrist up to it.</p>
+
+  <table>
+    <tr><th>Family</th><th>Size used here</th><th>Where it comes from</th></tr>
+    <tr><td><code>accessoryCircular</code></td><td>50pt (40mm) · 52pt (45mm) · 58pt (49mm Ultra)</td><td>~⅙ face width; resolution-independent in code, these are the sane test points</td></tr>
+    <tr><td><code>accessoryRectangular</code></td><td>138×42 (40mm) · 160×50 (45mm) · 172×54 (49mm)</td><td>~2:1 landscape card; also the Smart Stack card</td></tr>
+    <tr><td><code>accessoryCorner</code></td><td>84×84 region · inner slot ~34pt · curved label ~10–12 chars @40mm</td><td>Audit §5</td></tr>
+    <tr><td><code>accessoryInline</code></td><td>single line, ~12–20 char budget</td><td>System-styled; we control words + symbol only</td></tr>
+  </table>
+
+  <div class="note stop">
+    <h5>The rule every variation on this page obeys</h5>
+    <p><b>Color is never the only encoding.</b> Faces render <code>fullColor</code> <i>or</i> <code>accented</code>
+    (two monochrome groups: the <code>.widgetAccentable()</code> group and everything else). Every variation is shown
+    in <b>both</b> modes side by side, and each carries a redundant channel — a band <b>word</b>, a <b>gauge fill
+    fraction</b>, a <b>marker position</b>, or a <b>direction glyph</b> — that survives the collapse. This is
+    simultaneously the tinted-face fix (audit §4.1.4) and the color-blind fix.</p>
+  </div>
+
+  <div class="note">
+    <h5>Fidelity caveats</h5>
+    <p>Gauges here are CSS <code>conic-gradient</code> approximations of the system 270° open ring; in code these must
+    be real <code>Gauge</code> views with <code>.gaugeStyle(.accessoryCircular)</code> so they inherit face styling
+    (audit §5). Ring caps read flat here, rounded in the real control. SF Symbols are substituted with matched-weight
+    inline SVG. The <code>accented</code> frames approximate two-group monochrome — the real face applies its own tint hue.</p>
+  </div>
+</section>
+
+<!-- ===================== 1. RECOVERY ===================== -->
+<section id="recovery">
+  <h2><span class="kicker">Complication 01 · exists today, needs a rebuild</span>Recovery</h2>
+  <p class="lede">Today: a bare system gauge with <code>heart.fill</code> (reads as Apple's Heart Rate), a
+  one-row rectangular that wastes two thirds of the card, and no accented fallback. The job to be done at
+  6:47am is not "what is my number" — it's <b>"what kind of day am I allowed to have?"</b> All three variations
+  put a judgement in front of the digit.</p>
+  <p class="small"><b>Deep link:</b> <code>train://recovery</code> · <b>Timeline:</b> 1 entry/day
+  <code>.after(nextMidnight)</code> + push reload on Lane 3 write · <b>Relevance:</b> donate a morning
+  <code>RelevantContext</code> date interval (wake → wake+3h).</p>
+
+  <div class="vgrid">
+
+    <!-- R-A -->
+    <div class="vcard">
+      <h4>R-A · Ring + band word</h4>
+      <p class="why">The safe rebuild: keep the ring, add the <b>word</b> so meaning survives monochrome, and
+      spend the rectangular's third line on the shipped guidance copy.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.68;--c:var(--success);--w:6px"></span>
+              <span class="cc"><span class="num n21">68</span><span class="lbl s" style="color:var(--success)">GOOD</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">RECOVERY</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band" style="color:var(--success)">GOOD</span></div>
+              <div class="l3"><span class="ctx">Good day to push.</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.68;--w:6px"></span>
+              <span class="cc"><span class="num n21">68</span><span class="lbl s">GOOD</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RECOVERY</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band">GOOD</span></div>
+              <div class="l3"><span class="ctx">Good day to push.</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Safest, most legible, cheapest to build. But it is also the most
+      <i>generic</i> — a ring with a number in it is the single most common third-party widget shape on the
+      platform. No trend, so it can't answer "better than yesterday?".</p>
+    </div>
+
+    <!-- R-B -->
+    <div class="vcard">
+      <h4>R-B · Trend-first</h4>
+      <p class="why">Adds the delta vs. yesterday (audit rank 4, near-zero cost) — the arrow is the redundant
+      channel <i>and</i> the actual morning question, answered before the number is read.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.68;--c:var(--success);--w:6px"></span>
+              <span class="cc"><span class="num n21">68</span>
+                <span style="display:flex;align-items:center;gap:1px;color:var(--success)">
+                  <svg class="g" width="9" height="9"><use href="#i-up"/></svg>
+                  <span class="lbl s" style="color:var(--success)">6</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">RECOVERY</span>
+                <span class="capt" style="margin-left:auto">Fri</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band" style="color:var(--success)">GOOD</span></div>
+              <div class="l3" style="color:var(--success)">
+                <svg class="g" width="10" height="10"><use href="#i-up"/></svg>
+                <span class="ctx" style="color:var(--success)">6 vs yesterday</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.68;--w:6px"></span>
+              <span class="cc"><span class="num n21">68</span>
+                <span style="display:flex;align-items:center;gap:1px">
+                  <svg class="g accent" width="9" height="9"><use href="#i-up"/></svg>
+                  <span class="lbl s" style="color:#fff">6</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RECOVERY</span>
+                <span class="capt" style="margin-left:auto">Fri</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band">GOOD</span></div>
+              <div class="l3"><svg class="g accent" width="10" height="10"><use href="#i-up"/></svg>
+                <span class="ctx">6 vs yesterday</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Highest information-per-glance, and the arrow reads pre-verbally. Costs the
+      circular's band word (no room for both) — so in accented mode the <b>ring fill fraction</b> is doing the
+      good/bad work alone there, which is weaker than a word. Requires storing yesterday's score. Framing risk:
+      a green 68 with a ▼ can feel like bad news on an objectively fine day.</p>
+    </div>
+
+    <!-- R-C -->
+    <div class="vcard">
+      <h4>R-C · Band scale + marker <span class="chip c">recommended</span></h4>
+      <p class="why">Our answer to Apple's Vitals dots: the ring <i>is</i> the red/yellow/green scale and a white
+      marker shows where you land. Position encodes judgement even at zero color.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring recbands" style="--w:5px"></span>
+              <span class="mark" style="--a:.68"></span>
+              <span class="cc"><span class="num n21">68</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">RECOVERY</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band" style="color:var(--success)">GOOD</span>
+                <svg class="g" width="10" height="10" style="color:var(--success);margin-left:auto"><use href="#i-up"/></svg></div>
+              <div class="l3"><span class="linbar" style="--f:68%;--c:var(--success)"><i></i></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring recbands" style="--w:5px"></span>
+              <span class="mark" style="--a:.68"></span>
+              <span class="cc"><span class="num n21">68</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RECOVERY</span></div>
+              <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+                <span class="band">GOOD</span>
+                <svg class="g accent" width="10" height="10" style="margin-left:auto"><use href="#i-up"/></svg></div>
+              <div class="l3"><span class="linbar" style="--f:68%"><i></i></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> The only variation where the circular is <i>ownable</i> — a three-band arc with a
+      marker is a Train silhouette, not a stock gauge. In accented the bands become three grey steps, so the marker's
+      position still reads. Costs: 5pt stroke (thinner than the 6pt others) to leave a legible inner disc, and the
+      band boundaries are a claim the algorithm must keep honest. Slightly more custom drawing inside the
+      system <code>Gauge</code>'s tint gradient than R-A.</p>
+    </div>
+  </div>
+
+  <h4>Corner &amp; inline (recommended treatment, shared across variations)</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face"><div class="z18">
+      <svg class="corner" width="84" height="84" viewBox="0 0 84 84">
+        <defs><path id="arcRec" class="arc" d="M 4 15 A 65 65 0 0 1 69 80"/></defs>
+        <path d="M 4 15 A 65 65 0 0 1 69 80" stroke="rgba(255,255,255,.07)" stroke-width="14" fill="none"/>
+        <circle cx="20" cy="64" r="15" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="4"/>
+        <circle cx="20" cy="64" r="15" fill="none" stroke="#30D158" stroke-width="4"
+          stroke-dasharray="64 94" stroke-linecap="round" transform="rotate(135 20 64)"/>
+        <text font-size="11" fill="#FFFFFF"><textPath href="#arcRec" startOffset="34%">68% ▲ GOOD</textPath></text>
+      </svg>
+    </div></div><span class="cap"><b>corner</b> · 45mm · 1.8× · inner = gauge, value in the curve</span></div>
+    <div class="mk"><div class="face"><div class="z18"><div class="inline">
+      <svg class="g gf" width="14" height="14" style="color:#fff"><use href="#i-heart"/></svg>
+      <span>Recovery 68% ▲</span></div></div></div>
+      <span class="cap"><b>inline</b> · 17 chars · system-styled</span></div>
+  </div></div>
+  <p class="small">Corner inverts today's code: the <b>gauge</b> takes the inner slot and the <b>value + trend</b>
+  takes the curved <code>widgetLabel</code> — "68% ▲ GOOD" is 11 characters, inside the ~10–12 budget at 40mm.
+  If the arrow pushes it over, drop the band word first, never the percentage.</p>
+
+  <h4>States — cold start, stale, redacted</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">RECOVERY</span></div>
+      <div class="l2"><span class="num n21" style="color:var(--text-tertiary)">—</span></div>
+      <div class="l3"><span class="ctx">Still learning your baseline.</span></div>
+    </div></div></div><span class="cap"><b>cold start</b> · never computed</span></div>
+    <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">RECOVERY</span><span class="capt" style="margin-left:auto">YESTERDAY</span></div>
+      <div class="l2"><span class="num n21" style="opacity:.55">68</span><span class="unit s">%</span>
+        <span class="band" style="color:var(--text-tertiary)">GOOD</span></div>
+      <div class="l3"><span class="ctx">No new data overnight.</span></div>
+    </div></div></div><span class="cap"><b>stale</b> · dim numeral + explicit day</span></div>
+    <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">RECOVERY</span></div>
+      <div class="l2"><span class="num n21" style="color:transparent;background:rgba(255,255,255,.22);border-radius:4px">68%</span></div>
+      <div class="l3"><span class="linbar" style="--f:40%;--c:rgba(255,255,255,.22)"><i></i></span></div>
+    </div></div></div><span class="cap"><b>redacted</b> · <code>.privacySensitive()</code></span></div>
+  </div></div>
+  <p class="small"><b>Ruling.</b> Stale is not "dim everything" — the caption flips to the actual weekday/`YESTERDAY`
+  so the user reads a fact, not a mood. Cold start reuses DESIGN/01 §3.3 copy verbatim. The redacted placeholder keeps
+  the widget's silhouette so the face doesn't reflow.</p>
+
+  <h4>True size — 1:1, no zoom</h4>
+  <div class="strip">
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+      <span class="mark" style="--a:.68"></span>
+      <span class="cc"><span class="num n21">68</span></span></span></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · 50×50</span></div>
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:58px">
+      <span class="disc"></span><span class="ring recbands" style="--w:6px"></span>
+      <span class="mark" style="--a:.68"></span>
+      <span class="cc"><span class="num n26">68</span></span></span></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 49mm Ultra · 58×58</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:138px;--rh:42px">
+      <div class="l1"><span class="lbl s" style="font-size:10px">RECOVERY</span></div>
+      <div class="l2"><span class="num n17">68</span><span class="unit s">%</span>
+        <span class="band" style="color:var(--success);font-size:10px">GOOD</span></div>
+      <div class="l3"><span class="ctx" style="font-size:10px">Good day to push.</span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 40mm · 138×42</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">RECOVERY</span></div>
+      <div class="l2"><span class="num n21">68</span><span class="unit s">%</span>
+        <span class="band" style="color:var(--success)">GOOD</span></div>
+      <div class="l3"><span class="ctx">Good day to push.</span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 45mm · 160×50</span></div>
+  </div>
+  <div class="note warn">
+    <h5>Fit finding — the % sign doesn't fit the circular at 40mm</h5>
+    <p>50pt circular − 2×5pt stroke − breathing room leaves a ~34pt inner disc. "68%" at
+    <code>type.metric.s</code> (21px, SF Compact Rounded tabular) measures ~39pt. <b>Ruling: the circular drops the
+    percent sign entirely</b> — the ring makes the 0–100 scale unambiguous, and the rectangular/inline families still
+    carry "%". At 49mm the inner disc is ~42pt and the numeral can step up to <code>metric.m</code> (26px), which is
+    what the 1:1 pair above shows.</p>
+  </div>
+</section>
+<!-- ===================== 2. STRAIN ===================== -->
+<section id="strain">
+  <h2><span class="kicker">Complication 02 · exists today, needs a rebuild</span>Strain</h2>
+  <p class="lede">Strain is the only Train metric that <b>moves during the day</b>, so its complication has a
+  different emotional job from Recovery's: not "what kind of day is this" but <b>"how much is left in it?"</b>
+  A fixed 0–21 gauge answers neither — 11.4/21 looks half-done to a user whose target is 13.</p>
+  <p class="small"><b>Deep link:</b> <code>train://strain</code> · <b>Timeline:</b> <code>.after(nextMidnight)</code>
+  floor + push reload on workout end and on each intraday recompute (respect the ~4 reloads/hour extension budget).</p>
+
+  <div class="vgrid">
+
+    <!-- S-A -->
+    <div class="vcard">
+      <h4>S-A · Absolute scale + band word</h4>
+      <p class="why">Minimum viable fix to what ships: keep 0–21, add the <code>StrainBand</code> word so the four
+      band colors aren't the only signal.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.543;--c:var(--caution);--w:6px"></span>
+              <span class="cc"><span class="num n21">11</span><span class="lbl s" style="color:var(--caution)">MOD</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">STRAIN</span></div>
+              <div class="l2"><span class="num n21">11.4</span>
+                <span class="band" style="color:var(--caution)">MODERATE</span></div>
+              <div class="l3"><span class="ctx">of 21 · 2 workouts today</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.543;--w:6px"></span>
+              <span class="cc"><span class="num n21">11</span><span class="lbl s">MOD</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">STRAIN</span></div>
+              <div class="l2"><span class="num n21">11.4</span><span class="band">MODERATE</span></div>
+              <div class="l3"><span class="ctx">of 21 · 2 workouts today</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Cheapest, no new data dependency, keeps the number users compare against
+      Whoop screenshots. But it's still a raw number the user has to interpret against a target they hold in their
+      head — the exact failure Apple's Training Load avoids. Note the circular shows <b>11</b>, not 11.4: "11.4"
+      at 21px is ~41pt against a ~34pt inner disc. Decimals live on rectangular only.</p>
+    </div>
+
+    <!-- S-B -->
+    <div class="vcard">
+      <h4>S-B · Band arc + marker</h4>
+      <p class="why">Strain's four bands drawn as the arc itself (low → max), marker at today's position. Same
+      silhouette family as Recovery R-C, so the two Train complications read as siblings on one face.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring strainbands" style="--w:5px"></span>
+              <span class="mark" style="--a:.543"></span>
+              <span class="cc"><span class="num n21">11</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">STRAIN</span></div>
+              <div class="l2"><span class="num n21">11.4</span>
+                <span class="band" style="color:var(--caution)">MODERATE</span></div>
+              <div class="l3"><span class="linbar" style="--f:54%;--c:var(--caution)"><i></i></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring strainbands" style="--w:5px"></span>
+              <span class="mark" style="--a:.543"></span>
+              <span class="cc"><span class="num n21">11</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">STRAIN</span></div>
+              <div class="l2"><span class="num n21">11.4</span><span class="band">MODERATE</span></div>
+              <div class="l3"><span class="linbar" style="--f:54%"><i></i></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Family consistency with Recovery is a real asset — two Train complications on
+      one face should look related (Gestalt similarity) without looking identical, and the band-count difference
+      (3 vs 4 segments) does that. Downside: strain's bands are unevenly sized on the 0–21 scale, so the arc's
+      segment widths look arbitrary until you learn them.</p>
+    </div>
+
+    <!-- S-C -->
+    <div class="vcard">
+      <h4>S-C · Progress toward today's target <span class="chip c">recommended</span></h4>
+      <p class="why">Audit rank 2. The gauge fills toward the recovery-derived target with a notch at 100%,
+      turning "a number" into the Activity-ring question: <b>am I done?</b></p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+              <span class="notch" style="--a:1;--w:6px"></span>
+              <span class="cc"><span class="num n21">11</span><span class="lbl s" style="color:var(--text-secondary)">/13</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">STRAIN</span>
+                <span class="capt" style="margin-left:auto">TARGET 13.3</span></div>
+              <div class="l2"><span class="num n21">11.4</span>
+                <span class="band" style="color:var(--caution)">86%</span></div>
+              <div class="l3"><span class="linbar" style="--f:86%;--t:100%;--c:var(--caution)"><i></i><span class="tgt"></span></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.855;--w:6px"></span>
+              <span class="notch" style="--a:1;--w:6px"></span>
+              <span class="cc"><span class="num n21">11</span><span class="lbl s">/13</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">STRAIN</span>
+                <span class="capt" style="margin-left:auto">TARGET 13.3</span></div>
+              <div class="l2"><span class="num n21">11.4</span><span class="band">86%</span></div>
+              <div class="l3"><span class="linbar" style="--f:86%;--t:100%"><i></i><span class="tgt"></span></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> By far the most <i>actionable</i>, and it inherits a mental model users already
+      have from closing rings. Two real risks: (1) a target-driven gauge invites goal-completion behaviour on a
+      metric where over-training is the failure mode — the overshoot state below must not feel like a reward;
+      (2) it depends on Lane 3 shipping a recovery→target function, so it can't be the <i>only</i> strain rendering
+      before that lands. Ship S-A as the fallback when target is nil.</p>
+    </div>
+  </div>
+
+  <h4>S-C overshoot &amp; the "am I done" ladder</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+      <span class="disc"></span><span class="ring" style="--f:.28;--c:var(--success);--w:6px"></span>
+      <span class="notch" style="--a:1;--w:6px"></span>
+      <span class="cc"><span class="num n21">3</span><span class="lbl s" style="color:var(--text-secondary)">/13</span></span>
+    </span></div></div><span class="cap"><b>early</b> · 28% of target</span></div>
+    <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+      <span class="disc"></span><span class="ring" style="--f:1;--c:var(--success);--w:6px"></span>
+      <span class="cc"><span class="num n21">13</span><span class="lbl s" style="color:var(--success)">MET</span></span>
+    </span></div></div><span class="cap"><b>target met</b> · word replaces the ratio</span></div>
+    <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+      <span class="disc"></span><span class="ring" style="--f:1;--c:var(--warning);--w:6px"></span>
+      <span class="cc"><span class="num n21">17</span><span class="lbl s" style="color:var(--warning)">OVER</span></span>
+    </span></div></div><span class="cap"><b>overshoot</b> · ring stays full, word changes</span></div>
+    <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">STRAIN</span><span class="capt" style="margin-left:auto">TARGET 13.3</span></div>
+      <div class="l2"><span class="num n21">17.2</span><span class="band" style="color:var(--warning)">OVER</span></div>
+      <div class="l3"><span class="ctx">3.9 past target — ease off.</span></div>
+    </div></div></div><span class="cap"><b>overshoot rectangular</b> · 45mm</span></div>
+  </div></div>
+  <p class="small"><b>Ruling.</b> The ring <b>never wraps past 100%</b>. Overshoot is encoded by the word
+  (<code>MET</code> → <code>OVER</code>) and a hue step from success to warning — two channels, no ambiguity, and
+  no dopamine for going further. This is the one place where behavioural design and visual polish are in tension
+  and we deliberately pick the less rewarding animation.</p>
+
+  <h4>Corner &amp; inline</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face"><div class="z18">
+      <svg class="corner" width="84" height="84" viewBox="0 0 84 84">
+        <defs><path id="arcStr" class="arc" d="M 4 15 A 65 65 0 0 1 69 80"/></defs>
+        <path d="M 4 15 A 65 65 0 0 1 69 80" stroke="rgba(255,255,255,.07)" stroke-width="14" fill="none"/>
+        <circle cx="20" cy="64" r="15" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="4"/>
+        <circle cx="20" cy="64" r="15" fill="none" stroke="#FFD60A" stroke-width="4"
+          stroke-dasharray="81 94" stroke-linecap="round" transform="rotate(135 20 64)"/>
+        <text font-size="11" fill="#FFFFFF"><textPath href="#arcStr" startOffset="34%">11.4 of 13.3</textPath></text>
+      </svg>
+    </div></div><span class="cap"><b>corner</b> · 45mm · 1.8× · 12 chars, at budget</span></div>
+    <div class="mk"><div class="face"><div class="z18"><div class="inline">
+      <svg class="g gf" width="14" height="14" style="color:#fff"><use href="#i-bolt"/></svg>
+      <span>Strain 11.4/13.3</span></div></div></div>
+      <span class="cap"><b>inline</b> · 16 chars</span></div>
+  </div></div>
+
+  <h4>True size — 1:1, no zoom</h4>
+  <div class="strip">
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span><span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+      <span class="notch" style="--a:1;--w:6px"></span>
+      <span class="cc"><span class="num n21">11</span><span class="lbl s" style="color:var(--text-secondary)">/13</span></span>
+    </span></div><span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · 50×50</span></div>
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:58px">
+      <span class="disc"></span><span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+      <span class="notch" style="--a:1;--w:6px"></span>
+      <span class="cc"><span class="num n26">11</span><span class="lbl s" style="color:var(--text-secondary)">/13</span></span>
+    </span></div><span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 49mm · 58×58</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">STRAIN</span><span class="capt" style="margin-left:auto">TARGET 13.3</span></div>
+      <div class="l2"><span class="num n21">11.4</span><span class="band" style="color:var(--caution)">86%</span></div>
+      <div class="l3"><span class="linbar" style="--f:86%;--t:100%;--c:var(--caution)"><i></i><span class="tgt"></span></span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 45mm · 160×50 · <i>this is the Smart Stack card</i></span></div>
+  </div>
+</section>
+
+<!-- ===================== 3. STRAIN VS TARGET ===================== -->
+<section id="target">
+  <h2><span class="kicker">Complication 03 · audit rank 2</span>Strain vs target — as its own kind?</h2>
+  <div class="note warn">
+    <h5>Design ruling up front: don't ship this as a fifth widget kind</h5>
+    <p>The audit is explicit that widget-kind budget isn't free — past ~6 kinds the face-gallery picker becomes a
+    chore. "Strain" and "Strain vs target" in the same picker is a question the user should never have to answer.
+    <b>Recommendation: strain-vs-target is Strain's default rendering (S-C), and the absolute 0–21 view (S-A) is its
+    fallback when target is nil.</b> The three variations below are alternate <i>encodings of the target</i>
+    inside that one kind, not three widgets.</p>
+  </div>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>T-A · Single arc + target notch</h4>
+      <p class="why">One arc fills 0→target; a hairline notch marks 100%. Same shape language as everything else.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+            <span class="notch" style="--a:1;--w:6px"></span>
+            <span class="cc"><span class="num n21">11</span><span class="lbl s" style="color:var(--text-secondary)">/13</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 52×52 · 1.8×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring" style="--f:.855;--w:6px"></span>
+            <span class="notch" style="--a:1;--w:6px"></span>
+            <span class="cc"><span class="num n21">11</span><span class="lbl s">/13</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Simplest and most legible; the "/13" is the redundant channel. But once you
+      hit target the notch is buried under the fill and the arc has nothing left to say.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>T-B · Dual arc (target ghost + actual)</h4>
+      <p class="why">Outer thin arc = today's target on the 0–21 scale; inner thick arc = actual. You see
+      both the ambition and the progress in one shape.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span>
+            <span class="ring" style="--f:.633;--c:rgba(255,255,255,.45);--w:3px"></span>
+            <span class="ring" style="inset:6px;--f:.543;--c:var(--caution);--w:5px"></span>
+            <span class="cc"><span class="num n17">11.4</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 52×52 · 1.8×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span>
+            <span class="ring" style="--f:.633;--c:rgba(255,255,255,.40);--w:3px"></span>
+            <span class="ring" style="inset:6px;--f:.543;--w:5px"></span>
+            <span class="cc"><span class="num n17">11.4</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Richest, and the only encoding that keeps the absolute 0–21 scale <i>and</i>
+      the target. But at 40mm the inner arc lands at ~38pt diameter and the two strokes start to merge; and it
+      forces the numeral down to 17px, which is <b>off the token ramp</b> (see the ramp question in §18). Ultra-only
+      in practice.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>T-C · Budget remaining</h4>
+      <p class="why">Inverts the frame: don't show what you've done, show what's <b>left</b>. "1.9 to go" is a
+      number you can act on without arithmetic.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+            <span class="cc"><span class="num n21">1.9</span><span class="lbl s" style="color:var(--text-secondary)">TO GO</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 52×52 · 1.8×</span></div>
+          <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+            <div class="l1"><span class="lbl s">STRAIN LEFT</span></div>
+            <div class="l2"><span class="num n21">1.9</span><span class="band" style="color:var(--caution)">TO TARGET</span></div>
+            <div class="l3"><span class="ctx">11.4 of 13.3 · ~25 min easy</span></div>
+          </div></div></div><span class="cap"><b>rectangular</b> · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring" style="--f:.855;--w:6px"></span>
+            <span class="cc"><span class="num n21">1.9</span><span class="lbl s">TO GO</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Strongest behavioural design here — the context line even translates strain
+      into minutes, which is the unit users actually plan in. But it's a <i>countdown</i>, and countdowns create
+      completion pressure; and the headline number shrinks toward zero as the day goes well, which reads as
+      "losing" to some people. Also degenerate after target: what does "−3.9 to go" mean? Would need a mode flip.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 4. SLEEP ===================== -->
+<section id="sleep">
+  <h2><span class="kicker">Complication 04 · audit rank 1 · new</span>Sleep score</h2>
+  <p class="lede">The highest-value missing complication. Two things make it distinctive from Apple's Sleep:
+  we compute a <b>score</b>, not just a duration — and the complication <b>flips meaning by time of day</b>
+  (morning: last night's quality; evening: how long until you should be in bed). The flip needs no extra reloads:
+  it's a two-entry timeline, pre-rendered.</p>
+  <p class="small"><b>Deep link:</b> <code>train://sleep</code> (morning state) · <code>train://sleep?intent=bedtime</code>
+  (evening state) — one URL per <i>entry</i>, which is legal because the URL is part of the rendered view.
+  <b>Relevance:</b> morning wake window + a 21:00–00:00 evening interval.</p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>SL-A · Score-first <span class="chip c">recommended</span></h4>
+      <p class="why">Score is the differentiator; duration becomes the context line. Mirrors the Recovery
+      silhouette, which is right — these two are read back-to-back at 6:47am.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.82;--c:var(--info);--w:6px"></span>
+              <span class="cc"><span class="num n21">82</span>
+                <svg class="g gf" width="10" height="10" style="color:var(--info)"><use href="#i-moon"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">SLEEP</span><span class="capt" style="margin-left:auto">7h 42m</span></div>
+              <div class="l2"><span class="num n21">82</span>
+                <span class="band" style="color:var(--info)">SUFFICIENT</span></div>
+              <div class="l3"><span class="ctx">26m short of your need</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.82;--w:6px"></span>
+              <span class="cc"><span class="num n21">82</span>
+                <svg class="g" width="10" height="10"><use href="#i-moon"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">SLEEP</span><span class="capt" style="margin-left:auto">7h 42m</span></div>
+              <div class="l2"><span class="num n21">82</span><span class="band">SUFFICIENT</span></div>
+              <div class="l3"><span class="ctx">26m short of your need</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Two 2-digit scores (recovery 68, sleep 82) on the same face risk being
+      confused at a glance — the moon glyph and the <code>info</code> blue are doing all the disambiguation, and
+      in accented mode only the glyph survives. Mitigation: never let the layout editor place Sleep and Recovery
+      in adjacent circular slots without differing silhouettes.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>SL-B · Duration-first</h4>
+      <p class="why">Matches Apple's Sleep grammar exactly — the number is hours, the score demotes to a band word.
+      Lowest learning cost for a user coming from the built-in.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.82;--c:var(--info);--w:5px"></span>
+              <span class="cc"><span class="num n17">7:42</span><span class="lbl s" style="color:var(--info)">82</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">SLEEP</span></div>
+              <div class="l2"><span class="num n21">7h 42m</span></div>
+              <div class="l3"><span class="ctx">Score 82 · Sufficient</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.82;--w:5px"></span>
+              <span class="cc"><span class="num n17">7:42</span><span class="lbl s">82</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">SLEEP</span></div>
+              <div class="l2"><span class="num n21">7h 42m</span></div>
+              <div class="l3"><span class="ctx">Score 82 · Sufficient</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Familiar, unambiguous, no confusion with Recovery. But it makes Train's
+      sleep complication look like Apple's — we've spent a face slot to duplicate a built-in, and the thing we
+      actually compute is the small text. "7:42" at 17px is also off-ramp on the circular.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>SL-C · Time-of-day flip</h4>
+      <p class="why">Same widget kind, two pre-rendered timeline entries. Morning = SL-A. Evening (from
+      ~4h before your target bedtime) = a countdown against your sleep need.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor · evening entry</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.35;--c:var(--brand);--w:6px"></span>
+              <span class="cc">
+                <svg class="g gf" width="11" height="11" style="color:var(--brand)"><use href="#i-bed"/></svg>
+                <span class="num n17">2h</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">BEDTIME</span><span class="capt" style="margin-left:auto">10:45 PM</span></div>
+              <div class="l2"><span class="num n21">2h 10m</span></div>
+              <div class="l3"><span class="ctx">You need 8h 08m tonight</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented · evening entry</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:.35;--w:6px"></span>
+              <span class="cc"><svg class="g accent" width="11" height="11"><use href="#i-bed"/></svg>
+                <span class="num n17">2h</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">BEDTIME</span><span class="capt" style="margin-left:auto">10:45 PM</span></div>
+              <div class="l2"><span class="num n21">2h 10m</span></div>
+              <div class="l3"><span class="ctx">You need 8h 08m tonight</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> The highest-craft option and the one Apple's own Sleep validates. It's also
+      the only variation where the <b>glyph changes</b> (moon → bed), which is what makes the mode switch legible
+      without color. Costs: a two-entry timeline and a sleep-need model; and a complication that changes shape
+      mid-day violates spatial consistency for anyone who glances at 7pm and 9pm and sees different things.
+      Mitigate by making the flip time deterministic and stated in settings.</p>
+    </div>
+  </div>
+
+  <h4>The flip, as one day</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face"><div class="z16"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">SLEEP</span><span class="capt" style="margin-left:auto">7h 42m</span></div>
+      <div class="l2"><span class="num n21">82</span><span class="band" style="color:var(--info)">SUFFICIENT</span></div>
+      <div class="l3"><span class="ctx">26m short of your need</span></div>
+    </div></div></div><span class="cap"><b>entry 1</b> · wake → 18:45</span></div>
+    <div class="mk"><div class="face"><div class="z16"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">BEDTIME</span><span class="capt" style="margin-left:auto">10:45 PM</span></div>
+      <div class="l2"><span class="num n21">2h 10m</span></div>
+      <div class="l3"><span class="ctx">You need 8h 08m tonight</span></div>
+    </div></div></div><span class="cap"><b>entry 2</b> · 18:45 → wake</span></div>
+    <div class="mk"><div class="face"><div class="z16"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">BEDTIME</span><span class="capt" style="margin-left:auto">PAST</span></div>
+      <div class="l2"><span class="num n21">−35m</span><span class="band" style="color:var(--warning)">LATE</span></div>
+      <div class="l3"><span class="ctx">Every 30m costs ~4 recovery</span></div>
+    </div></div></div><span class="cap"><b>entry 3</b> · past bedtime</span></div>
+  </div></div>
+  <p class="small"><b>Ruling.</b> Three entries, zero reloads — WidgetKit pre-renders the whole day. Entry 3's
+  context line is the only place in the complication set where we make a <i>predictive</i> claim; it must be
+  algorithm-backed or cut.</p>
+
+  <h4>True size — 1:1, no zoom</h4>
+  <div class="strip">
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span><span class="ring" style="--f:.82;--c:var(--info);--w:6px"></span>
+      <span class="cc"><span class="num n21">82</span>
+        <svg class="g gf" width="9" height="9" style="color:var(--info)"><use href="#i-moon"/></svg></span>
+    </span></div><span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · 50×50</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">SLEEP</span><span class="capt" style="margin-left:auto">7h 42m</span></div>
+      <div class="l2"><span class="num n21">82</span><span class="band" style="color:var(--info)">SUFFICIENT</span></div>
+      <div class="l3"><span class="ctx">26m short of your need</span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 45mm · 160×50</span></div>
+    <div class="mk"><div class="face true"><div class="inline">
+      <svg class="g gf" width="14" height="14" style="color:#fff"><use href="#i-moon"/></svg>
+      <span>Sleep 82 · 7h42</span></div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>inline</b> · 15 chars</span></div>
+  </div>
+</section>
+<!-- ===================== 5. HRV ===================== -->
+<section id="hrv">
+  <h2><span class="kicker">Complication 05 · audit rank 3 · new</span>HRV trend</h2>
+  <p class="lede">HRV in isolation is a meaningless number — 62ms is only good or bad relative to <i>your</i>
+  baseline. Every variation here shows the delta, never the raw value alone. Apple buries HRV inside Vitals'
+  aggregate dot; exposing it is a straight Whoop-parity win for the power user.</p>
+  <p class="small"><b>Deep link:</b> <code>train://recovery?metric=hrv</code> — HRV is a recovery <i>driver</i>,
+  not its own place. Don't invent a new route root.</p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>V-A · Value + delta arrow</h4>
+      <p class="why">The literal reading: last night's ms, with an arrow and the delta against the 7-day baseline.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><span class="num n21">62</span>
+                <span style="display:flex;align-items:center;gap:1px;color:var(--success)">
+                  <svg class="g" width="8" height="8"><use href="#i-up"/></svg>
+                  <span class="lbl s" style="color:var(--success)">7</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · no gauge (no bounded scale)</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">HRV</span><span class="capt" style="margin-left:auto">7-DAY 55ms</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <svg class="g" width="11" height="11" style="color:var(--success)"><use href="#i-up"/></svg>
+                <span class="band" style="color:var(--success)">+7</span></div>
+              <div class="l3"><span class="ctx">Above your baseline</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><span class="num n21">62</span>
+                <span style="display:flex;align-items:center;gap:1px">
+                  <svg class="g accent" width="8" height="8"><use href="#i-up"/></svg>
+                  <span class="lbl s" style="color:#fff">7</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">HRV</span><span class="capt" style="margin-left:auto">7-DAY 55ms</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <svg class="g accent" width="11" height="11"><use href="#i-up"/></svg><span class="band">+7</span></div>
+              <div class="l3"><span class="ctx">Above your baseline</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> No gauge, deliberately — HRV has no bounded 0–100 scale, and faking one with
+      an arbitrary max would be dishonest. That costs the circular its silhouette: it becomes a bare number on a
+      disc, the weakest shape in the set. Arrow + signed delta is a solid redundant channel in accented.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>V-B · Sparkline <span class="chip c">recommended</span></h4>
+      <p class="why">Seven nights as a shape. Trend is perceived pre-attentively — no reading, no arithmetic —
+      and the shape is completely color-independent, so accented mode loses nothing.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc" style="gap:2px"><span class="num n21" style="line-height:.9">62</span>
+                <svg class="spark" width="30" height="11" viewBox="0 0 30 11">
+                  <polyline points="0,8 5,9 10,6 15,7 20,4 25,5 30,2" fill="none" stroke="#30D158"
+                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">HRV</span><span class="capt" style="margin-left:auto">7 NIGHTS</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <svg class="spark" style="margin-left:auto" width="72" height="20" viewBox="0 0 72 20">
+                  <line x1="0" y1="13" x2="72" y2="13" stroke="rgba(255,255,255,.2)" stroke-width="1" stroke-dasharray="2 3"/>
+                  <polyline points="0,15 12,17 24,11 36,13 48,7 60,9 72,4" fill="none" stroke="#30D158"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="72" cy="4" r="2.4" fill="#30D158"/>
+                </svg></div>
+              <div class="l3"><span class="ctx">+7ms vs 7-day baseline</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc" style="gap:2px"><span class="num n21" style="line-height:.9">62</span>
+                <svg class="spark" width="30" height="11" viewBox="0 0 30 11">
+                  <polyline points="0,8 5,9 10,6 15,7 20,4 25,5 30,2" fill="none" stroke="#fff"
+                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">HRV</span><span class="capt" style="margin-left:auto">7 NIGHTS</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <svg class="spark" style="margin-left:auto" width="72" height="20" viewBox="0 0 72 20">
+                  <line x1="0" y1="13" x2="72" y2="13" stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-dasharray="2 3"/>
+                  <polyline points="0,15 12,17 24,11 36,13 48,7 60,9 72,4" fill="none" stroke="#fff"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="72" cy="4" r="2.4" fill="#fff"/>
+                </svg></div>
+              <div class="l3"><span class="ctx">+7ms vs 7-day baseline</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Best information density in the set, and the dashed baseline line does the
+      interpretive work that a raw number can't. Costs: the circular sparkline is ~30×11pt — genuinely marginal at
+      40mm and should degrade to V-A there. Also 7 points of history must exist before it renders; needs its own
+      cold-start state.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>V-C · Baseline band</h4>
+      <p class="why">Borrows Apple Vitals' logic: don't show the number, show whether you're inside your typical
+      range. A marker on a "typical" band, with the word.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:1;--c:rgba(255,255,255,.20);--w:5px"></span>
+              <span class="ring" style="--f:.62;--c:rgba(48,209,88,.35);--w:5px"></span>
+              <span class="mark" style="--a:.78"></span>
+              <span class="cc"><span class="num n21">62</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · marker vs typical band</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">HRV</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <span class="band" style="color:var(--success)">ABOVE TYPICAL</span></div>
+              <div class="l3"><span class="linbar" style="--f:78%;--t:62%;--c:var(--success)"><i></i><span class="tgt"></span></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:1;--c:rgba(255,255,255,.20);--w:5px"></span>
+              <span class="ring" style="--f:.62;--c:rgba(255,255,255,.5);--w:5px"></span>
+              <span class="mark" style="--a:.78"></span>
+              <span class="cc"><span class="num n21">62</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">HRV</span></div>
+              <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+                <span class="band">ABOVE TYPICAL</span></div>
+              <div class="l3"><span class="linbar" style="--f:78%;--t:62%"><i></i><span class="tgt"></span></span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Most honest interpretation model — HRV is a distribution, not a target — and
+      "ABOVE TYPICAL" is a phrase the user can act on. But it needs a defensible typical-range definition from
+      Lane 3, and the two-tone arc is subtle enough that it may read as a broken gauge until learned.</p>
+    </div>
+  </div>
+
+  <h4>Inline + true size</h4>
+  <div class="strip">
+    <div class="mk"><div class="face true"><div class="inline">
+      <svg class="g" width="14" height="14" style="color:#fff"><use href="#i-wave"/></svg>
+      <span>HRV 62ms ▲7</span></div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>inline</b> · 12 chars</span></div>
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span>
+      <span class="cc"><span class="num n21">62</span>
+        <span style="display:flex;align-items:center;gap:1px;color:var(--success)">
+          <svg class="g" width="8" height="8"><use href="#i-up"/></svg>
+          <span class="lbl s" style="color:var(--success)">7</span></span></span></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · V-A fallback</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:160px;--rh:50px">
+      <div class="l1"><span class="lbl s">HRV</span><span class="capt" style="margin-left:auto">7 NIGHTS</span></div>
+      <div class="l2"><span class="num n21">62</span><span class="unit s">ms</span>
+        <svg class="spark" style="margin-left:auto" width="72" height="20" viewBox="0 0 72 20">
+          <line x1="0" y1="13" x2="72" y2="13" stroke="rgba(255,255,255,.2)" stroke-width="1" stroke-dasharray="2 3"/>
+          <polyline points="0,15 12,17 24,11 36,13 48,7 60,9 72,4" fill="none" stroke="#30D158"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="72" cy="4" r="2.4" fill="#30D158"/></svg></div>
+      <div class="l3"><span class="ctx">+7ms vs 7-day baseline</span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 45mm · 160×50</span></div>
+  </div>
+</section>
+
+<!-- ===================== 6. RESTING HR ===================== -->
+<section id="rhr">
+  <h2><span class="kicker">Complication 06 · audit rank 5 · new</span>Resting HR</h2>
+  <p class="lede">The second recovery driver and the best early illness signal we have. Apple ships current HR
+  but no dedicated RHR complication, so this is straightforward parity headroom. Structurally identical to HRV
+  (value + baseline delta), which is a feature — <b>the two should be visual twins</b> so a face carrying both
+  reads as one system.</p>
+  <p class="small"><b>Deep link:</b> <code>train://recovery?metric=rhr</code></p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>H-A · Twin of HRV V-A</h4>
+      <p class="why">Same layout as HRV, inverted polarity: <b>down is good</b> for RHR. The arrow direction and the
+      color must be decoupled or users will misread it.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><span class="num n21">48</span>
+                <span style="display:flex;align-items:center;gap:1px;color:var(--success)">
+                  <svg class="g" width="8" height="8"><use href="#i-down"/></svg>
+                  <span class="lbl s" style="color:var(--success)">3</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">RESTING HR</span><span class="capt" style="margin-left:auto">7-DAY 51</span></div>
+              <div class="l2"><span class="num n21">48</span><span class="unit s">bpm</span>
+                <svg class="g" width="11" height="11" style="color:var(--success)"><use href="#i-down"/></svg>
+                <span class="band" style="color:var(--success)">−3</span></div>
+              <div class="l3"><span class="ctx">Below baseline — good sign</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><span class="num n21">48</span>
+                <span style="display:flex;align-items:center;gap:1px">
+                  <svg class="g accent" width="8" height="8"><use href="#i-down"/></svg>
+                  <span class="lbl s" style="color:#fff">3</span></span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RESTING HR</span><span class="capt" style="margin-left:auto">7-DAY 51</span></div>
+              <div class="l2"><span class="num n21">48</span><span class="unit s">bpm</span>
+                <svg class="g accent" width="11" height="11"><use href="#i-down"/></svg><span class="band">−3</span></div>
+              <div class="l3"><span class="ctx">Below baseline — good sign</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Consistency with HRV is worth a lot. But an inverted-polarity twin is exactly
+      where users make errors — green ▼ on one complication and green ▲ on the neighbouring one is cognitively
+      expensive. The context-line word ("good sign") is load-bearing here, not decoration.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>H-B · Judgement-first <span class="chip c">recommended</span></h4>
+      <p class="why">Sidesteps the polarity trap entirely: lead with the interpretation word, demote the arrow.
+      Direction never has to be decoded.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc" style="gap:0"><span class="num n21">48</span>
+                <span class="lbl s" style="color:var(--success)">TYPICAL</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">RESTING HR</span></div>
+              <div class="l2"><span class="num n21">48</span><span class="unit s">bpm</span>
+                <span class="band" style="color:var(--success)">TYPICAL</span></div>
+              <div class="l3"><span class="ctx">3 below your 7-day 51</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc" style="gap:0"><span class="num n21">48</span><span class="lbl s">TYPICAL</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RESTING HR</span></div>
+              <div class="l2"><span class="num n21">48</span><span class="unit s">bpm</span><span class="band">TYPICAL</span></div>
+              <div class="l3"><span class="ctx">3 below your 7-day 51</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Zero polarity confusion; identical grammar to Recovery's band word, which
+      makes the whole Train set feel authored. Costs: "TYPICAL" at 11px in a 34pt inner disc needs a
+      <code>minimumScaleFactor</code> of about 0.85 — right at the label floor. Consider "TYP" at 40mm.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>H-C · Elevated alert state</h4>
+      <p class="why">RHR's real value is the outlier morning. This variation is the same as H-B but shows what a
+      +6 morning looks like — the one time this complication should shout.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:1;--c:var(--warning);--w:3px"></span>
+              <span class="cc" style="gap:0"><span class="num n21">57</span>
+                <span class="lbl s" style="color:var(--warning)">HIGH</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · alert ring</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:var(--warning)">RESTING HR</span></div>
+              <div class="l2"><span class="num n21">57</span><span class="unit s">bpm</span>
+                <span class="band" style="color:var(--warning)">6 ABOVE</span></div>
+              <div class="l3"><span class="ctx">Elevated 2 nights running</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--w:3px"></span>
+              <span class="cc" style="gap:0"><span class="num n21">57</span><span class="lbl s" style="color:#fff">HIGH</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RESTING HR</span></div>
+              <div class="l2"><span class="num n21">57</span><span class="unit s">bpm</span><span class="band" style="color:#fff">6 ABOVE</span></div>
+              <div class="l3"><span class="ctx">Elevated 2 nights running</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> A closed ring appearing only in the alert state is a strong, learnable signal
+      that survives monochrome (shape, not hue). Risk: a health-adjacent alarm on a wrist is a medical-feeling
+      claim we're not licensed to make — copy must stay descriptive ("elevated 2 nights running"), never
+      diagnostic. Needs a hysteresis rule so it doesn't flicker on/off day to day.</p>
+    </div>
+  </div>
+
+  <h4>True size — 1:1, no zoom</h4>
+  <div class="strip">
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span><span class="cc" style="gap:0"><span class="num n21">48</span>
+      <span class="lbl s" style="color:var(--success);font-size:9px">TYP</span></span></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · "TYP" short form</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:138px;--rh:42px">
+      <div class="l1"><span class="lbl s" style="font-size:10px">RESTING HR</span></div>
+      <div class="l2"><span class="num n17">48</span><span class="unit s">bpm</span>
+        <span class="band" style="color:var(--success);font-size:10px">TYPICAL</span></div>
+      <div class="l3"><span class="ctx" style="font-size:10px">3 below your 7-day 51</span></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 40mm · 138×42</span></div>
+    <div class="mk"><div class="face true"><div class="inline">
+      <svg class="g gf" width="14" height="14" style="color:#fff"><use href="#i-heart"/></svg>
+      <span>RHR 48 · typical</span></div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>inline</b> · 16 chars</span></div>
+  </div>
+</section>
+
+<!-- ===================== 7. WEEKLY LOAD ===================== -->
+<section id="load">
+  <h2><span class="kicker">Complication 07 · audit rank 6 · post-M3</span>Weekly strain / training load</h2>
+  <p class="lede">Apple's Training Load is the direct competitor and it wins by <b>never showing a raw number</b> —
+  it shows a relative judgement on a well-below → well-above scale. Needs 28 days of history, so this is
+  Phase-1-late, not MVP. Rectangular is where it lives; circular is a compressed echo.</p>
+  <p class="small"><b>Deep link:</b> <code>train://strain?range=week</code></p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>L-A · Seven-bar week</h4>
+      <p class="why">The week as seven bars, today highlighted, baseline as a dashed line. Reads as a habit, not a score.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+            <div class="l1"><span class="lbl s">WEEK STRAIN</span><span class="capt" style="margin-left:auto">72.4</span></div>
+            <div class="l2" style="align-items:flex-end;gap:3px;height:20px">
+              <svg class="spark" width="152" height="20" viewBox="0 0 152 20">
+                <line x1="0" y1="7" x2="152" y2="7" stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-dasharray="2 3"/>
+                <rect x="0"   y="10" width="16" height="10" rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="22"  y="4"  width="16" height="16" rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="44"  y="14" width="16" height="6"  rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="66"  y="2"  width="16" height="18" rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="88"  y="12" width="16" height="8"  rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="110" y="8"  width="16" height="12" rx="1.5" fill="rgba(255,255,255,.35)"/>
+                <rect x="132" y="6"  width="16" height="14" rx="1.5" fill="#FFD60A"/>
+              </svg></div>
+            <div class="l3"><span class="ctx">Above your 28-day normal</span></div>
+          </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+            <div class="l1"><span class="lbl s" style="color:#fff">WEEK STRAIN</span><span class="capt" style="margin-left:auto">72.4</span></div>
+            <div class="l2" style="align-items:flex-end;gap:3px;height:20px">
+              <svg class="spark" width="152" height="20" viewBox="0 0 152 20">
+                <line x1="0" y1="7" x2="152" y2="7" stroke="rgba(255,255,255,.3)" stroke-width="1" stroke-dasharray="2 3"/>
+                <rect x="0"   y="10" width="16" height="10" rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="22"  y="4"  width="16" height="16" rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="44"  y="14" width="16" height="6"  rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="66"  y="2"  width="16" height="18" rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="88"  y="12" width="16" height="8"  rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="110" y="8"  width="16" height="12" rx="1.5" fill="rgba(255,255,255,.4)"/>
+                <rect x="132" y="6"  width="16" height="14" rx="1.5" fill="#fff"/>
+              </svg></div>
+            <div class="l3"><span class="ctx">Above your 28-day normal</span></div>
+          </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Most information, and the bar heights are inherently color-free. But seven
+      bars in a 160pt card means ~16pt bars — fine at 45mm, cramped at 40mm (~13pt). No circular equivalent
+      exists, so this variation forces a rectangular-only complication, which halves its slot availability.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>L-B · Load position scale <span class="chip c">recommended</span></h4>
+      <p class="why">Apple's own model, in Train's language: a five-step scale from WELL BELOW to WELL ABOVE with
+      a marker. No arithmetic, and it works in every family.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:1;--c:rgba(255,255,255,.2);--w:5px"></span>
+              <span class="mark" style="--a:.68"></span>
+              <span class="cc" style="gap:0"><span class="num n17">72</span>
+                <span class="lbl s" style="color:var(--caution);font-size:8px">ABOVE</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">TRAINING LOAD</span></div>
+              <div class="l2"><span class="num n21">ABOVE</span></div>
+              <div class="l3"><span class="linbar" style="--f:68%;--t:50%;--c:var(--caution)"><i></i><span class="tgt"></span></span>
+                <span class="ctx">7d 72 · 28d 61</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--c:rgba(255,255,255,.2);--w:5px"></span>
+              <span class="mark" style="--a:.68"></span>
+              <span class="cc" style="gap:0"><span class="num n17">72</span>
+                <span class="lbl s" style="color:#fff;font-size:8px">ABOVE</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">TRAINING LOAD</span></div>
+              <div class="l2"><span class="num n21">ABOVE</span></div>
+              <div class="l3"><span class="linbar" style="--f:68%;--t:50%"><i></i><span class="tgt"></span></span>
+                <span class="ctx">7d 72 · 28d 61</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> The word <i>is</i> the headline — the only complication in the set where the
+      big type slot holds letters, not digits, which makes it instantly distinguishable on a crowded face. Costs:
+      going head-to-head with a built-in on its own terms invites the comparison; our 7/28-day model had better
+      agree with Apple's directionally or users will notice.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>L-C · Ratio dial</h4>
+      <p class="why">Acute:chronic as a single ratio with a "sweet spot" arc — the sports-science framing, for
+      the user who already knows what 1.18 means.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span>
+            <span class="ring" style="--f:1;--c:rgba(255,255,255,.18);--w:5px"></span>
+            <span class="ring" style="--f:.55;--c:rgba(48,209,88,.4);--w:5px"></span>
+            <span class="mark" style="--a:.63"></span>
+            <span class="cc" style="gap:0"><span class="num n21">1.18</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+            <span class="disc"></span>
+            <span class="ring" style="--f:1;--c:rgba(255,255,255,.18);--w:5px"></span>
+            <span class="ring" style="--f:.55;--c:rgba(255,255,255,.5);--w:5px"></span>
+            <span class="mark" style="--a:.63"></span>
+            <span class="cc" style="gap:0"><span class="num n21">1.18</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Credible with coaches and the endurance crowd; genuinely meaningless to
+      everyone else. "1.18" is four glyphs at 21px ≈ 46pt against a ~34pt inner disc — it <b>does not fit</b> the
+      circular at any case size without dropping to 15px, below the ramp. Recommend cutting, or shipping as an
+      opt-in advanced rendering of L-B.</p>
+    </div>
+  </div>
+</section>
+<!-- ===================== 8. TREND ARROW STUDY ===================== -->
+<section id="trend">
+  <h2><span class="kicker">Complication 08 · audit rank 4 · enrichment, not a new kind</span>Recovery trend — encoding study</h2>
+  <p class="lede">"Better or worse than yesterday?" is the actual morning question, and it costs almost nothing to
+  answer (store yesterday's score). The design question is only <b>how to encode it in ~12pt of space</b>. Three
+  encodings, all shown on the same 68% / +6 data.</p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>D-A · Glyph + delta</h4>
+      <p class="why">Arrow plus the signed number. Explicit, unambiguous, reads as data.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc" style="gap:0"><span class="num n21">68</span>
+              <span style="display:flex;align-items:center;gap:1px;color:var(--success)">
+                <svg class="g" width="8" height="8"><use href="#i-up"/></svg>
+                <span class="lbl s" style="color:var(--success);font-size:9px">6</span></span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 2.5×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc" style="gap:0"><span class="num n21">68</span>
+              <span style="display:flex;align-items:center;gap:1px">
+                <svg class="g accent" width="8" height="8"><use href="#i-up"/></svg>
+                <span class="lbl s" style="color:#fff;font-size:9px">6</span></span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Most precise. But it stacks a second numeral under the first inside a 34pt
+      disc — two numbers in one small circle is exactly the density the glanceability law (DESIGN/01 §0) warns
+      against, and the "6" can be misread as part of "68".</p>
+    </div>
+
+    <div class="vcard">
+      <h4>D-B · Glyph only <span class="chip c">recommended</span></h4>
+      <p class="why">Direction without magnitude. One shape, no second number, no misreading.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc" style="gap:0"><span class="num n21">68</span>
+              <svg class="g" width="10" height="10" style="color:var(--success)"><use href="#i-up"/></svg></span>
+          </span></div></div><span class="cap"><b>circular</b> · 2.5×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc" style="gap:0"><span class="num n21">68</span>
+              <svg class="g accent" width="10" height="10"><use href="#i-up"/></svg></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Cleanest silhouette; magnitude moves to the rectangular, where there's room
+      for "6 vs yesterday". Needs a <b>dead-band</b> — a ±3 change should render the flat glyph, not an arrow, or
+      the complication will appear to change direction on noise. That threshold is an algorithm decision, not a
+      design one.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>D-C · Marker-only (no glyph)</h4>
+      <p class="why">Let the band arc carry it: draw yesterday as a ghost marker and today as the solid one.
+      The gap between them <i>is</i> the trend.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.62;opacity:.45"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc"><span class="num n21">68</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · 2.5×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face tight"><div class="z25"><span class="circ" style="--d:52px">
+            <span class="disc"></span><span class="ring recbands" style="--w:5px"></span>
+            <span class="mark" style="--a:.62;opacity:.45"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc"><span class="num n21">68</span></span>
+          </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Elegant, zero extra text, and the trend is <i>spatial</i> — the strongest
+      possible encoding at a glance. But a 6-point delta is 6% of 270° ≈ 16°, which at 50pt diameter is under 4pt
+      of arc separation. <b>Below the perceptual floor at 40mm.</b> Beautiful at 49mm, invisible at the floor —
+      which disqualifies it as the primary encoding.</p>
+    </div>
+  </div>
+  <div class="note">
+    <h5>Ruling</h5>
+    <p>Ship <b>D-B on circular and corner</b> (glyph only, with a dead band), <b>D-A on rectangular and inline</b>
+    (glyph + signed delta — there's room, and the Smart Stack card is a read-not-glance surface). D-C is a lovely
+    idea that the 40mm floor kills; revisit if we ever ship an Ultra-only rendering.</p>
+  </div>
+</section>
+
+<!-- ===================== 9. START WORKOUT ===================== -->
+<section id="workout">
+  <h2><span class="kicker">Complication 09 · exists today · launcher</span>Start Workout</h2>
+  <p class="lede">Launchers are judged on one thing: <b>recognition speed at arm's length</b>. Today's version is a
+  bare floating glyph with no <code>AccessoryWidgetBackground</code>, so on open faces it looks unanchored and its
+  perceived tap target is smaller than its real one. All three variations fix that; they differ on how much
+  Train identity to spend.</p>
+  <p class="small"><b>Deep link:</b> <code>train://start-workout</code> · <b>Timeline:</b> <code>.never</code>
+  + reload on write (already correct — don't touch it).</p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>W-A · Anchored glyph</h4>
+      <p class="why">The Apple-correct minimum: soft background disc, bolder symbol, symbol reflects last-used type.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><svg class="g" width="26" height="26" style="color:#fff;stroke-width:1.5"><use href="#i-run"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">START</span></div>
+              <div class="l2" style="gap:7px">
+                <svg class="g" width="22" height="22" style="color:#fff"><use href="#i-run"/></svg>
+                <span style="font:600 20px/1 -apple-system,system-ui;color:#fff">Outdoor Run</span></div>
+              <div class="l3"><span class="ctx">Last: Tue · 4.2 mi</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="cc"><svg class="g accent" width="26" height="26" style="stroke-width:1.5"><use href="#i-run"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">START</span></div>
+              <div class="l2" style="gap:7px">
+                <svg class="g accent" width="22" height="22"><use href="#i-run"/></svg>
+                <span style="font:600 20px/1 -apple-system,system-ui;color:#fff">Outdoor Run</span></div>
+              <div class="l3"><span class="ctx">Last: Tue · 4.2 mi</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Correct, conventional, one-line code change plus a rectangular rewrite. But
+      it is visually indistinguishable from Apple's own Workout launcher on the same face, which is a real problem
+      when both are installed.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>W-B · Ring-framed glyph <span class="chip c">recommended</span></h4>
+      <p class="why">A thin <code>accentBrand</code> ring around the disc. Identity via <b>shape</b> — the ring
+      survives accented mode even though the teal doesn't.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span>
+              <span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+              <span class="cc"><svg class="g" width="24" height="24" style="color:#fff;stroke-width:1.6"><use href="#i-run"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px;flex-direction:row;align-items:center;gap:9px">
+              <span class="circ" style="--d:38px"><span class="disc"></span>
+                <span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+                <span class="cc"><svg class="g" width="18" height="18" style="color:#fff"><use href="#i-run"/></svg></span></span>
+              <span style="display:flex;flex-direction:column;gap:1px">
+                <span class="lbl s">START</span>
+                <span style="font:600 19px/1.05 -apple-system,system-ui;color:#fff">Outdoor Run</span>
+                <span class="ctx">Tue · 4.2 mi</span></span>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--w:2px"></span>
+              <span class="cc"><svg class="g accent" width="24" height="24" style="stroke-width:1.6"><use href="#i-run"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px;flex-direction:row;align-items:center;gap:9px">
+              <span class="circ" style="--d:38px"><span class="disc"></span>
+                <span class="ring" style="--f:1;--w:2px"></span>
+                <span class="cc"><svg class="g accent" width="18" height="18"><use href="#i-run"/></svg></span></span>
+              <span style="display:flex;flex-direction:column;gap:1px">
+                <span class="lbl s" style="color:#fff">START</span>
+                <span style="font:600 19px/1.05 -apple-system,system-ui;color:#fff">Outdoor Run</span>
+                <span class="ctx">Tue · 4.2 mi</span></span>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Solves audit §4.2.9 (two launchers with near-identical silhouettes) by giving
+      Train a shared frame — and the frame is what differentiates from Apple, while the inner glyph differentiates
+      Workout from Stack. Cost: a closed ring is also the visual language of a <i>completed gauge</i>, so it must
+      never appear on a data complication.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>W-C · Resume-the-thing</h4>
+      <p class="why">Stop calling it "Start Workout". Name the specific thing the user does, so the launcher
+      becomes a one-tap continuation of a habit rather than a menu entry.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+              <span class="cc" style="gap:1px">
+                <svg class="g" width="18" height="18" style="color:#fff"><use href="#i-run"/></svg>
+                <span class="lbl s" style="color:var(--brand);font-size:9px">RUN</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:var(--brand)">RESUME</span></div>
+              <div class="l2"><span style="font:600 21px/1 -apple-system,system-ui;color:#fff">Tempo 5K</span></div>
+              <div class="l3"><span class="ctx">Outdoor Run · you run Fridays</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--w:2px"></span>
+              <span class="cc" style="gap:1px">
+                <svg class="g accent" width="18" height="18"><use href="#i-run"/></svg>
+                <span class="lbl s" style="color:#fff;font-size:9px">RUN</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RESUME</span></div>
+              <div class="l2"><span style="font:600 21px/1 -apple-system,system-ui;color:#fff">Tempo 5K</span></div>
+              <div class="l3"><span class="ctx">Outdoor Run · you run Fridays</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Strongest habit design and the best Smart Stack card in the whole set —
+      "you run Fridays" is exactly the kind of relevance donation that gets Train surfaced. Costs: the corner
+      <code>widgetLabel</code> must use short forms ("Run", "Cycle") to stay under the ~10–12 char curve budget
+      (audit §4.2.10); and a wrong guess ("Tempo 5K" on a day you're swimming) is worse than a neutral label.</p>
+    </div>
+  </div>
+
+  <h4>Corner &amp; true size</h4>
+  <div class="strip">
+    <div class="mk"><div class="face"><div class="z18">
+      <svg class="corner" width="84" height="84" viewBox="0 0 84 84">
+        <defs><path id="arcWk" class="arc" d="M 4 15 A 65 65 0 0 1 69 80"/></defs>
+        <path d="M 4 15 A 65 65 0 0 1 69 80" stroke="rgba(255,255,255,.07)" stroke-width="14" fill="none"/>
+        <circle cx="20" cy="64" r="16" fill="rgba(255,255,255,.12)"/>
+        <circle cx="20" cy="64" r="16" fill="none" stroke="#40C8E0" stroke-width="1.6"/>
+        <g transform="translate(11,55) scale(1.13)"><use href="#i-run" width="16" height="16"
+          style="fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"/></g>
+        <text font-size="11" fill="#FFFFFF"><textPath href="#arcWk" startOffset="36%">Run</textPath></text>
+      </svg>
+    </div></div><span class="cap"><b>corner</b> · 45mm · 1.8× · short form in the curve</span></div>
+    <div class="mk"><div class="face tight true"><span class="circ" style="--d:50px">
+      <span class="disc"></span><span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+      <span class="cc"><svg class="g" width="23" height="23" style="color:#fff;stroke-width:1.6"><use href="#i-run"/></svg></span>
+    </span></div><span class="cap"><span class="truetag">1:1</span> <b>circular</b> · 40mm · 50×50</span></div>
+    <div class="mk"><div class="face true"><div class="rect" style="--rw:160px;--rh:50px;flex-direction:row;align-items:center;gap:9px">
+      <span class="circ" style="--d:38px"><span class="disc"></span>
+        <span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+        <span class="cc"><svg class="g" width="18" height="18" style="color:#fff"><use href="#i-run"/></svg></span></span>
+      <span style="display:flex;flex-direction:column;gap:1px">
+        <span class="lbl s">START</span>
+        <span style="font:600 19px/1.05 -apple-system,system-ui;color:#fff">Outdoor Run</span>
+        <span class="ctx">Tue · 4.2 mi</span></span>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>rectangular</b> · 45mm · 160×50</span></div>
+  </div>
+</section>
+
+<!-- ===================== 10. START STACK ===================== -->
+<section id="stack">
+  <h2><span class="kicker">Complication 10 · exists today · launcher</span>Start Stack</h2>
+  <p class="lede">Stacks are Train's differentiator, and today the complication throws that away — it ignores its
+  own state data and shows a generic button. The fix that matters most is data, not pixels: put
+  <code>lastStackTemplateName</code> in the app group and this becomes "resume your thing."</p>
+  <p class="small"><b>Deep link:</b> <code>train://start-stack</code> · <b>Relevance:</b> the highest-value donation
+  in the bundle — day-of-week + time-of-day patterns ("you do Push A on Mondays at 6pm").</p>
+
+  <div class="vgrid">
+    <div class="vcard">
+      <h4>K-A · Anchored stack glyph</h4>
+      <p class="why">Same minimum fix as W-A: background disc + Train ring frame, so the two launchers read as
+      siblings rather than strangers.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+              <span class="cc"><svg class="g" width="24" height="24" style="color:#fff;stroke-width:1.5"><use href="#i-stack"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s">STACKS</span></div>
+              <div class="l2" style="gap:7px">
+                <svg class="g" width="20" height="20" style="color:#fff"><use href="#i-stack"/></svg>
+                <span style="font:600 20px/1 -apple-system,system-ui;color:#fff">Start Stack</span></div>
+              <div class="l3"><span class="ctx">4 templates</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--w:2px"></span>
+              <span class="cc"><svg class="g accent" width="24" height="24" style="stroke-width:1.5"><use href="#i-stack"/></svg></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">STACKS</span></div>
+              <div class="l2" style="gap:7px">
+                <svg class="g accent" width="20" height="20"><use href="#i-stack"/></svg>
+                <span style="font:600 20px/1 -apple-system,system-ui;color:#fff">Start Stack</span></div>
+              <div class="l3"><span class="ctx">4 templates</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Ships today with no new data. But "Start Stack" is a label for a feature, not
+      a thing the user wants to do — it still requires a second decision after the tap.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>K-B · Named template <span class="chip c">recommended</span></h4>
+      <p class="why">Names the actual last-used template. The same trick Start Workout already plays, applied to
+      the feature that most benefits from it.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--c:var(--brand);--w:2px"></span>
+              <span class="cc" style="gap:1px">
+                <svg class="g" width="17" height="17" style="color:#fff"><use href="#i-stack"/></svg>
+                <span class="lbl s" style="color:var(--brand);font-size:9px">PUSH A</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · 45mm · 52×52 · 1.8×</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:var(--brand)">RESUME STACK</span></div>
+              <div class="l2"><span style="font:600 21px/1 -apple-system,system-ui;color:#fff">Push Day A</span></div>
+              <div class="l3"><span class="ctx">6 segments · ~48 min</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+          </div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="strip">
+            <div class="mk"><div class="face tight"><div class="z18"><span class="circ" style="--d:52px">
+              <span class="disc"></span><span class="ring" style="--f:1;--w:2px"></span>
+              <span class="cc" style="gap:1px">
+                <svg class="g accent" width="17" height="17"><use href="#i-stack"/></svg>
+                <span class="lbl s" style="color:#fff;font-size:9px">PUSH A</span></span>
+            </span></div></div><span class="cap"><b>circular</b> · accented</span></div>
+            <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+              <div class="l1"><span class="lbl s" style="color:#fff">RESUME STACK</span></div>
+              <div class="l2"><span style="font:600 21px/1 -apple-system,system-ui;color:#fff">Push Day A</span></div>
+              <div class="l3"><span class="ctx">6 segments · ~48 min</span></div>
+            </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Turns a button into a commitment device. Costs: user-authored template names
+      are unbounded — the circular's 6-char slot will truncate ugly names, so the circular should fall back to the
+      glyph alone when the name exceeds ~7 characters rather than shipping "Upper B…". Also needs
+      <code>lastStackTemplateName</code> written to the app group.</p>
+    </div>
+
+    <div class="vcard">
+      <h4>K-C · Next-segment preview</h4>
+      <p class="why">Show the first segment so the user knows what they're walking into. Reduces the "do I have
+      time for this?" hesitation that kills sessions before they start.</p>
+      <div class="strip">
+        <div class="modeframe"><span class="mt">fullColor</span>
+          <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+            <div class="l1"><span class="lbl s" style="color:var(--brand)">PUSH DAY A</span>
+              <span class="capt" style="margin-left:auto">~48 min</span></div>
+            <div class="l2"><span style="font:600 18px/1 -apple-system,system-ui;color:#fff">1 · Rower</span>
+              <span class="ctx">6:00</span></div>
+            <div class="l3"><span class="ctx">then Bench · Incline · +3</span></div>
+          </div></div></div><span class="cap"><b>rectangular</b> · 45mm · 160×50 · 1.8×</span></div>
+        </div>
+        <div class="modeframe accm acc"><span class="mt">accented</span>
+          <div class="mk"><div class="face"><div class="z18"><div class="rect" style="--rw:160px;--rh:50px">
+            <div class="l1"><span class="lbl s" style="color:#fff">PUSH DAY A</span>
+              <span class="capt" style="margin-left:auto">~48 min</span></div>
+            <div class="l2"><span style="font:600 18px/1 -apple-system,system-ui;color:#fff">1 · Rower</span>
+              <span class="ctx">6:00</span></div>
+            <div class="l3"><span class="ctx">then Bench · Incline · +3</span></div>
+          </div></div></div><span class="cap"><b>rectangular</b> · accented</span></div>
+        </div>
+      </div>
+      <p class="to"><b>Tradeoffs.</b> Best Smart Stack card of the three — it's the only one that gives the user
+      something to think about rather than just something to tap. But it's rectangular-only (three lines of real
+      content don't compress to circular), and it needs template <i>structure</i> in the app group, not just a
+      name. Recommend as the rectangular rendering <i>of K-B</i>, not a separate variation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 11. DEEP LINKS + RULES ===================== -->
+<section id="links">
+  <h2><span class="kicker">Part 1 · contract</span>Deep links, kinds, and the constraint checklist</h2>
+
+  <h4>One <code>widgetURL</code> per complication</h4>
+  <div class="tw"><table>
+    <tr><th>Kind</th><th>Ship?</th><th>widgetURL</th><th>Why that destination</th></tr>
+    <tr><td><code>…complication.recovery</code></td><td class="yes">exists · rebuild</td><td><code>train://recovery</code></td><td>The detail view that explains the score. Reserve now even though Lane 4's dashboard isn't built.</td></tr>
+    <tr><td><code>…complication.strain</code></td><td class="yes">exists · rebuild</td><td><code>train://strain</code></td><td>Today's strain breakdown; the target rendering lands on the same screen.</td></tr>
+    <tr><td><code>…complication.startWorkout</code></td><td class="yes">exists · polish</td><td><code>train://start-workout</code></td><td>Correct already.</td></tr>
+    <tr><td><code>…complication.startStack</code></td><td class="yes">exists · polish</td><td><code>train://start-stack</code></td><td>Correct already.</td></tr>
+    <tr><td><code>…complication.sleep</code></td><td class="yes">new · rank 1</td><td><code>train://sleep</code> · evening entry <code>train://sleep?intent=bedtime</code></td><td>Different entries may carry different URLs — still one URL per rendered view, so the rule holds.</td></tr>
+    <tr><td><code>…complication.hrv</code></td><td class="mid">new · rank 3</td><td><code>train://recovery?metric=hrv</code></td><td>HRV is a recovery driver, not a place. No new route root.</td></tr>
+    <tr><td><code>…complication.rhr</code></td><td class="mid">new · rank 5</td><td><code>train://recovery?metric=rhr</code></td><td>Same reasoning.</td></tr>
+    <tr><td><code>…complication.load</code></td><td class="no">post-M3 · rank 6</td><td><code>train://strain?range=week</code></td><td>Needs 28 days of history. Don't build before the data exists.</td></tr>
+    <tr><td><i>strain-vs-target</i></td><td class="no">not a kind</td><td>—</td><td>Folded into Strain as its default rendering. Protects the picker budget.</td></tr>
+    <tr><td><i>recovery trend</i></td><td class="no">not a kind</td><td>—</td><td>Enrichment of Recovery.</td></tr>
+  </table></div>
+  <p class="small"><b>Budget check:</b> 7 kinds at full build-out, 5 through M3. The audit's ~6-kind comfort
+  ceiling holds only because trend and strain-target are enrichments rather than kinds. If Rob wants an eighth,
+  something has to go.</p>
+
+  <h4>Constraint checklist — every variation on this page was checked against these</h4>
+  <div class="tw"><table>
+    <tr><th>Constraint (audit §5)</th><th>How this gallery satisfies it</th></tr>
+    <tr><td>fullColor <b>and</b> accented rendering</td><td>Every variation drawn in both. Accent group = the numeral + primary gauge (<code>.widgetAccentable()</code>); everything else falls to the default group.</td></tr>
+    <tr><td>Color is never the sole encoding</td><td>Redundant channel per variation: band <b>word</b> (R-A, S-A, H-B, L-B), <b>marker position</b> (R-C, S-B, V-C), <b>fill fraction vs. a notch</b> (S-C, T-A), <b>direction glyph</b> (R-B, V-A, H-A), <b>line shape</b> (V-B, L-A).</td></tr>
+    <tr><td>Corner: glyph/gauge inside, text in <code>widgetLabel</code></td><td>Inverted from today's code in every corner mockup. Longest label shipped is "11.4 of 13.3" (12 chars) — at budget, audited against the 40mm curve.</td></tr>
+    <tr><td>Rectangular = Smart Stack card, three-line grammar</td><td>Every rectangular is caption / numeral+band / context. None is a centred sentence; all are left-aligned.</td></tr>
+    <tr><td>Inline: <code>Label</code> only, ~12–20 chars</td><td>Longest inline here is "Strain 11.4/13.3" (16). Char counts printed under each.</td></tr>
+    <tr><td>System <code>Gauge</code> styles</td><td>All ring/bar art here is a stand-in for <code>.accessoryCircular</code> / <code>.accessoryLinear</code> gauges. The band-arc variations (R-C, S-B) are the one place we'd need a custom tint <code>Gradient</code> with hard stops — verify it renders as steps, not a blend, before committing.</td></tr>
+    <tr><td><code>AccessoryWidgetBackground()</code> on launchers</td><td>Added — fixes audit §4.2.8. Never a custom opaque fill.</td></tr>
+    <tr><td>Tokens, not system colors</td><td>Every hue on this page is a <code>DesignTokens</code> literal. The complications target still can't import <code>TrainMetricViews</code> — the spec must bless a small shared token file rather than a third hand-transcription.</td></tr>
+    <tr><td>Staleness / cold start / redaction</td><td>Designed for Recovery (§1) and inherited by all data complications. Requires storing the computation date next to each value in the app group.</td></tr>
+    <tr><td>AOD</td><td>No separate layout API. All band colors here are already the AOD-verified tokens; the risk is the <code>caution</code> yellow at reduced luminance — verify on device.</td></tr>
+  </table></div>
+</section>
+<div class="rule"></div>
+
+<!-- ===================== 12. LEGO — SURFACE ===================== -->
+<section id="lego">
+  <h2><span class="kicker">Part 2 · the lego layout system</span>What surface this actually lives on</h2>
+
+  <div class="note stop">
+    <h5>Read this before anything else in Part 2</h5>
+    <p><b>This is not a watch face.</b> On watchOS, complication slots are fixed by Apple's own face designs —
+    an app cannot lay out a 3×3 grid of complications on a watch face, cannot create a face, and cannot control
+    which slots exist or where they sit. Nothing in Part 2 is shippable as a face.</p>
+    <p>Three surfaces <i>could</i> host a 3×3 composition system:</p>
+    <ul>
+      <li><b>An in-app watch dashboard</b> — a Train screen on the watch, laid out however we like, launched from
+      the app or from a launcher complication. <b>Real, buildable today, no API limits.</b></li>
+      <li><b>A Smart Stack widget</b> — but that renders <code>accessoryRectangular</code> only: one card, ~160×50.
+      A 3×3 grid does not fit and never will.</li>
+      <li><b>A watch-face-<i>like</i> home view inside Train</b> — the dashboard with the time drawn in, which
+      Apple will reject as a face impersonation. Don't.</li>
+    </ul>
+    <p><b>Everything below is designed as the in-app watch dashboard</b>, honouring Rob's 3×3 lego model as the
+    composition system for that screen. Where a block borrows a complication's design from Part 1, it is a
+    <i>reuse of the visual language</i>, not the same WidgetKit view.</p>
+  </div>
+
+  <div class="note">
+    <h5>Notation — rows : columns</h5>
+    <p>Three legal spans, written <b>rows:columns</b> throughout this document:</p>
+    <ul>
+      <li><b>1:1</b> — one row, one column. A single cell.</li>
+      <li><b>1:3</b> — one row, three columns. A full-width band.</li>
+      <li><b>2:2</b> — two rows, two columns. The square block.</li>
+    </ul>
+    <p>These are the <b>constraint</b>, not a checklist. Not every metric is designed at all three spans —
+    each block below states which spans it earns and why the others were skipped.</p>
+  </div>
+
+  <div class="note warn">
+    <h5>The system's signature: 2:2 + five 1:1</h5>
+    <p>A 2:2 in a 3×3 leaves an <b>L-shaped remainder of exactly five 1:1 cells</b>. That asymmetry is the
+    point, not a packing compromise: <b>one dominant metric, five subordinate ones arranged around it.</b>
+    It is the most characterful thing this system can do, and §15's hero composition is built on it.</p>
+  </div>
+</section>
+
+<!-- ===================== 13. GRID MATH ===================== -->
+<section id="math">
+  <h2><span class="kicker">Part 2 · geometry</span>The grid, derived at both extremes</h2>
+  <p class="lede">The grid fills the safe-area content canvas edge to edge — no outer margin, because
+  <code>WatchCanvas</code>'s numbers already are the safe area. Gutter follows the shipped rule:
+  <b>12 when canvas width ≥ 198, else 8.</b> Cell size is whatever's left, divided by three.</p>
+
+  <div class="tw"><table>
+    <tr><th>Case</th><th>Canvas</th><th>Gutter</th><th>1:1 cell</th><th>1:3 band</th><th>2:2 block</th></tr>
+    <tr><td><b>40mm</b> <i>(binding floor)</i></td><td>162 × 197</td><td>8</td><td><b>48.7 × 60.3</b></td><td>162 × 60.3</td><td>105.3 × 128.7</td></tr>
+    <tr><td>41mm</td><td>176 × 215</td><td>8</td><td>53.3 × 66.3</td><td>176 × 66.3</td><td>114.7 × 140.7</td></tr>
+    <tr><td>44mm</td><td>184 × 224</td><td>8</td><td>56.0 × 69.3</td><td>184 × 69.3</td><td>120.0 × 146.7</td></tr>
+    <tr><td>45mm <i>(large cutover)</i></td><td>198 × 242</td><td>12</td><td>58.0 × 72.7</td><td>198 × 72.7</td><td>128.0 × 157.3</td></tr>
+    <tr><td><b>49mm Ultra 3</b> <i>(ceiling)</i></td><td>211 × 257</td><td>12</td><td><b>62.3 × 77.7</b></td><td>211 × 77.7</td><td>136.7 × 167.3</td></tr>
+  </table></div>
+  <p class="small">Note the discontinuity at 45mm: the canvas grows 14pt wider than 44mm but the gutter grows
+  4pt, so the 1:1 cell only gains <b>2pt of width</b>. The gutter rule eats almost the entire size increase at
+  exactly the point where you'd expect relief. Worth knowing before anyone tries to solve a 40mm fit problem by
+  "designing for 45mm and scaling down."</p>
+
+  <h4>The grid at true size — 40mm floor and 49mm ceiling, side by side</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk">
+      <div class="watch"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+        <div class="cell"><span class="t">1:1<br>48.7×60.3</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197 · gutter 8</span>
+    </div>
+    <div class="mk">
+      <div class="watch"><div class="canvas g12 gridguide" style="width:211px;height:257px">
+        <div class="cell"><span class="t">1:1<br>62.3×77.7</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 49mm Ultra 3</b> · 211×257 · gutter 12</span>
+    </div>
+    <div class="mk">
+      <div class="watch"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+        <div class="cell sp2"><span class="t">2:2<br>105.3×128.7</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell"><span class="t">1:1</span></div>
+        <div class="cell sp3"><span class="t">1:3 · 162×60.3</span></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>40mm</b> · all three spans in one board</span>
+    </div>
+  </div></div>
+
+  <h3>Fit verdict at the 40mm floor</h3>
+  <p class="lede">This is the most useful thing in Part 2, so it gets stated plainly. A 1:1 cell at 40mm has a
+  <b>48.7 × 60.3pt</b> footprint. At the shipped tile inset of 8 that leaves a <b>32.7 × 44.3pt content box</b>.
+  Measured against the real type ramp (SF Compact Rounded semibold, tabular; digit advance ≈ 0.55em, uppercase
+  cap advance ≈ 0.62em + 0.06em tracking):</p>
+
+  <div class="tw"><table>
+    <tr><th>Content type</th><th>Measured need</th><th>40mm 1:1<br>(32.7 × 44.3 @ inset 8)</th><th>49mm 1:1<br>(46.3 × 61.7 @ inset 8)</th></tr>
+    <tr><td>Uppercase label, <code>label.s</code> 11pt</td><td>~7.5pt / char</td><td class="mid">⚠ 4 chars max</td><td class="yes">✅ 6 chars</td></tr>
+    <tr><td>2-digit numeral, <code>metric.s</code> 21pt</td><td>23.2pt</td><td class="yes">✅</td><td class="yes">✅</td></tr>
+    <tr><td>3-glyph numeral "68%", 21pt</td><td>38.9pt</td><td class="no">❌ (fits only at inset 4)</td><td class="yes">✅</td></tr>
+    <tr><td>Decimal numeral "11.4", 21pt</td><td>41.1pt</td><td class="no">❌</td><td class="mid">⚠ at 17pt only</td></tr>
+    <tr><td>Label word <b>and</b> numeral together</td><td>label ≥ 5 chars for most kinds</td><td class="no">❌</td><td class="yes">✅</td></tr>
+    <tr><td>Glyph (13pt) + 2-digit numeral</td><td>13 + 4 + 23.2 stacked</td><td class="yes">✅</td><td class="yes">✅</td></tr>
+    <tr><td>Ring gauge, no numeral</td><td>⌀ 40.7 @ 4pt stroke</td><td class="yes">✅</td><td class="yes">✅</td></tr>
+    <tr><td>Ring gauge + numeral inside</td><td>⌀40.7 − 2×4 = 32.7 inner; 21pt needs 23.2</td><td class="mid">⚠ 2 digits, inset 4, no label</td><td class="yes">✅</td></tr>
+    <tr><td>Linear gauge + numeral</td><td>bar ≥ 24pt wide, 4pt tall</td><td class="yes">✅</td><td class="yes">✅</td></tr>
+    <tr><td>7-bar sparkline / week chart</td><td>7 × (3 + 2) = 35pt wide</td><td class="mid">⚠ 3pt bars, 12pt tall</td><td class="yes">✅</td></tr>
+    <tr><td>Anatomy C (list, 2+ rows)</td><td>≥ 2 × 14pt rows + label</td><td class="no">❌</td><td class="no">❌</td></tr>
+  </table></div>
+
+  <div class="note warn">
+    <h5>Verdict — the 3×3 works at 40mm, but the 1:1 cell is <i>not</i> a labeled metric tile</h5>
+    <p><b>Yes, the grid fits.</b> 3×3 at 40mm is geometrically fine — 48.7 × 60.3 is a real, tappable,
+    legible cell that clears the 44pt touch floor on <i>both</i> axes — 48.7pt wide by 60.3pt tall, with margin to spare.</p>
+    <p><b>But the 1:1 cell cannot carry Anatomy A as specified in DESIGN/01.</b> Label + numeral + unit does not
+    fit in 32.7pt of width at the token ramp. Three consequences, in order of how much I'd fight for them:</p>
+    <ul>
+      <li><b>1. At 40mm, a 1:1 cell's identity comes from a glyph, not a word.</b> A 13pt SF Symbol above a
+      21pt two-digit numeral fits with room to spare; "RECOVERY" (8 chars ≈ 60pt) does not, and neither does
+      the DESIGN/01 §2.4 short-label column, which was budgeted for a 65pt cell — <b>13pt wider than we have</b>.
+      This means the lego system needs its own <i>micro-label</i> column (≤4 chars) or it commits to glyphs.</li>
+      <li><b>2. Tile inset drops from 8 to 4 in 1:1 cells only.</b> This is a deliberate, stated exception to
+      DESIGN/01's fixed-8 rule. It buys 8pt of width — the difference between "68" and "68%" — and it does not
+      violate the internal ≤ external principle, since the gutter is 8.</li>
+      <li><b>3. Either the ramp gains a <code>metric.xs = 17</code> step, or 1:1 cells never show decimals.</b>
+      Strain (11.4), HRV sparkline values, and load ratios all need 17pt at 40mm. I'd rather add the ramp step
+      than let each surface improvise — but that is a token change and Rob's call.</li>
+    </ul>
+    <p><b>The honest one-liner:</b> at 40mm the 1:1 is a <i>glanceable indicator</i>, not a tile. Treat it as
+    "glyph + two digits + optional ring" and the system is solid. Try to put a labelled Anatomy A tile in it and
+    it will fail on device.</p>
+  </div>
+</section>
+
+<!-- ===================== 14. BLOCK VOCABULARY ===================== -->
+<section id="blocks">
+  <h2><span class="kicker">Part 2 · vocabulary</span>What fits in 1:1, 1:3, and 2:2</h2>
+  <p class="lede">Each span gets a fixed ramp step so hierarchy is carried by <b>type size</b>, not just
+  geometry — which matters because the dashboard must still read as hierarchical in a monochrome or dimmed
+  render where a colour accent would have done the work.</p>
+
+  <div class="tw"><table>
+    <tr><th>Span</th><th>Ramp step</th><th>Anatomy</th><th>Content it holds</th><th>Content it must not hold</th></tr>
+    <tr>
+      <td><b>1:1</b><br><span class="dims">48.7×60.3 → 62.3×77.7</span></td>
+      <td><code>metric.s</code> <b>21pt</b><br><span class="small">micro-label 11pt, ≤4 chars @40mm</span></td>
+      <td><span class="chip a">A′</span> reduced simple value<br><span class="chip b">B′</span> ring-only</td>
+      <td>Glyph + 2-digit numeral. Or a ring gauge with a 2-digit numeral (inset 4, no label). Or a bare ring for a bounded 0–100 metric.</td>
+      <td>Units. Decimals. Words longer than 4 chars @40mm. Anatomy C. Two numbers.</td>
+    </tr>
+    <tr>
+      <td><b>1:3</b><br><span class="dims">162×60.3 → 211×77.7</span></td>
+      <td><code>metric.l</code> <b>32pt</b><br><span class="small">label 12pt, context 11pt</span></td>
+      <td><span class="chip a">A</span> full simple value<br><span class="chip b">B</span> value + linear gauge</td>
+      <td>The complication rectangular grammar, widened: label left, big numeral + band word, linear gauge or context line right. A 7-bar week chart. A single sentence of guidance.</td>
+      <td>Anything that would be better as a 1:1 — a lone 2-digit number in a 162pt band is a waste of a third of the screen.</td>
+    </tr>
+    <tr>
+      <td><b>2:2</b><br><span class="dims">105.3×128.7 → 136.7×167.3</span></td>
+      <td><code>metric.xl</code> <b>40pt</b> with a gauge<br><code>metric.hero</code> <b>56pt</b> numeral-only @45mm+</td>
+      <td><span class="chip a">A</span> <span class="chip b">B</span> <span class="chip c">C</span> — all three</td>
+      <td>The dominant metric: big ring + numeral + band word + a context line. Or Anatomy C (a 3-row list: sleep stages, next segments, week splits). The only span where a composite fits.</td>
+      <td>Anything the user isn't primarily there for. If two metrics both want the 2:2, the composition is wrong.</td>
+    </tr>
+  </table></div>
+
+  <p><b>Why 21 / 32 / 40.</b> The 1:1→2:2 step is <b>1.9×</b>. That's above the ~1.5× threshold where a size
+  difference reads as <i>hierarchy</i> rather than as <i>inconsistency</i>, and it survives the accented/dimmed
+  collapse where colour can't help. The 1:3 sits at 32 so a band reads as clearly secondary to the 2:2 block but
+  clearly primary to the 1:1s around it — three legible tiers, one ramp, no invented sizes.</p>
+
+  <h4>The three blocks, drawn at true size (40mm)</h4>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="face tight true" style="border-radius:8px">
+      <div class="cell" style="width:48.7px;height:60.3px;padding:4px;align-items:center;text-align:center">
+        <svg class="g" width="13" height="13" style="color:var(--text-secondary);margin:0 auto 2px"><use href="#i-wave"/></svg>
+        <span class="num n21" style="text-align:center">62</span>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>1:1</b> · 40mm · glyph + <code>metric.s</code></span></div>
+    <div class="mk"><div class="face tight true" style="border-radius:8px">
+      <div class="cell" style="width:48.7px;height:60.3px;padding:4px;align-items:center;justify-content:center">
+        <span class="circ" style="--d:40.7px"><span class="ring" style="--f:.68;--c:var(--success);--w:4px"></span>
+          <span class="cc"><span class="num n21">68</span></span></span>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>1:1</b> · ring + 2 digits · inset 4</span></div>
+    <div class="mk"><div class="face tight true" style="border-radius:8px">
+      <div class="cell" style="width:162px;height:60.3px;padding:8px;flex-direction:row;align-items:center;gap:8px">
+        <span style="display:flex;flex-direction:column;gap:2px;flex:1">
+          <span class="lbl s">STRAIN</span>
+          <span style="display:flex;align-items:baseline;gap:5px">
+            <span class="num n32">11.4</span>
+            <span class="band" style="color:var(--caution)">MOD</span></span>
+        </span>
+        <span style="display:flex;flex-direction:column;gap:3px;width:56px">
+          <span class="ctx" style="font-size:10px">of 13.3</span>
+          <span class="linbar" style="--f:86%;--t:100%;--c:var(--caution)"><i></i><span class="tgt"></span></span>
+        </span>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>1:3</b> · 40mm · <code>metric.l</code> + linear gauge</span></div>
+    <div class="mk"><div class="face tight true" style="border-radius:8px">
+      <div class="cell" style="width:105.3px;height:128.7px;padding:8px;align-items:center;justify-content:center;gap:4px">
+        <span class="circ" style="--d:78px"><span class="ring recbands" style="--w:6px"></span>
+          <span class="mark" style="--a:.68"></span>
+          <span class="cc"><span class="num n40">68</span></span></span>
+        <span class="band" style="color:var(--success)">GOOD</span>
+        <span class="ctx" style="font-size:10px">Good day to push.</span>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>2:2</b> · 40mm · <code>metric.xl</code> + band arc</span></div>
+  </div></div>
+
+  <h4>Which spans each complication earns — and which were skipped</h4>
+  <div class="tw"><table>
+    <tr><th>Block</th><th>1:1</th><th>1:3</th><th>2:2</th><th>Reasoning</th></tr>
+    <tr><td><b>Recovery</b></td><td class="yes">✅ ring + 2 digits</td><td class="yes">✅ with guidance copy</td><td class="yes">✅ <b>hero candidate</b></td><td>The only block designed at all three. It's the one metric that genuinely scales from an indicator to a full narrative (score + band + guidance + trend).</td></tr>
+    <tr><td><b>Strain</b></td><td class="yes">✅ ring-to-target</td><td class="yes">✅ <b>best fit</b></td><td class="yes">✅ hero candidate</td><td>1:3 is its natural home — a progress-toward-target bar wants width, not height. 2:2 only earns it mid-workout-day.</td></tr>
+    <tr><td><b>Sleep</b></td><td class="yes">✅ score + moon</td><td class="no">— skipped</td><td class="yes">✅ hero candidate</td><td><b>1:3 skipped:</b> sleep's extra content is <i>stages</i>, which is a list (Anatomy C) and needs vertical room. A 60pt-tall band can't hold it, and score-plus-duration alone doesn't justify a full row.</td></tr>
+    <tr><td><b>HRV</b></td><td class="yes">✅ 2 digits + arrow</td><td class="yes">✅ sparkline</td><td class="no">— skipped</td><td><b>2:2 skipped:</b> HRV has no bounded scale, so it can't fill a big ring, and 62ms at 40pt is a large number that means nothing more than it did at 21pt. It's a supporting metric by nature.</td></tr>
+    <tr><td><b>Resting HR</b></td><td class="yes">✅ <b>only span</b></td><td class="no">— skipped</td><td class="no">— skipped</td><td>A two-digit number and a typical/not-typical judgement. That is the entire content. <b>A single number does not earn a full row</b>, and it certainly doesn't earn four cells.</td></tr>
+    <tr><td><b>Weekly load</b></td><td class="no">— skipped</td><td class="yes">✅ <b>only span</b></td><td class="mid">⚠ possible</td><td><b>1:1 skipped:</b> seven bars in 32.7pt is 3pt per bar — below the perceptual floor. The week chart needs width, which is exactly what 1:3 is for.</td></tr>
+    <tr><td><b>Start Workout</b></td><td class="yes">✅ glyph launcher</td><td class="yes">✅ named "Resume Tempo 5K"</td><td class="no">— skipped</td><td><b>2:2 skipped:</b> a button four cells big is a shouty use of the dominant slot. If starting a workout is the screen's purpose, that's a different screen.</td></tr>
+    <tr><td><b>Start Stack</b></td><td class="yes">✅ glyph launcher</td><td class="yes">✅ template + duration</td><td class="mid">⚠ with segment list</td><td>2:2 is arguable only in the Anatomy-C form (next 3 segments). Worth prototyping, not worth specifying yet.</td></tr>
+  </table></div>
+</section>
+<!-- ===================== 15. COMPOSITIONS ===================== -->
+<section id="compositions">
+  <h2><span class="kicker">Part 2 · compositions</span>Six boards, built from real Train blocks</h2>
+  <p class="lede">All drawn at <b>true size</b> — 40mm (162×197, gutter 8) unless noted. The teal dashed outline
+  means you're looking at real pixels. Composition 1 is the hero and gets the most attention; the rest show the
+  range.</p>
+
+  <!-- HERO -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g8" style="width:162px;height:197px">
+        <!-- 2:2 recovery, top-left -->
+        <div class="cell sp2" style="padding:8px;align-items:center;justify-content:center;gap:3px">
+          <span class="circ" style="--d:76px"><span class="ring recbands" style="--w:6px"></span>
+            <span class="mark" style="--a:.68"></span>
+            <span class="cc"><span class="num n40">68</span></span></span>
+          <span class="band" style="color:var(--success)">GOOD</span>
+          <span class="ctx" style="font-size:10px">Good day to push.</span>
+        </div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--info)"><use href="#i-moon"/></svg>
+          <span class="num n21">82</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--text-secondary)"><use href="#i-wave"/></svg>
+          <span class="num n21">62</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g gf" width="12" height="12" style="color:var(--text-secondary)"><use href="#i-heart"/></svg>
+          <span class="num n21">48</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--caution)"><use href="#i-bolt"/></svg>
+          <span class="num n21">2</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center">
+          <svg class="g" width="22" height="22" style="color:#fff;stroke-width:1.6;margin:0 auto"><use href="#i-run"/></svg></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197 · in-app dashboard</span>
+    </div>
+    <div>
+      <h4>1 · Morning Glance <span class="chip c">hero composition</span></h4>
+      <p class="small" style="margin:0 0 8px"><b>2:2</b> Recovery (top-left) · <b>1:1 ×5</b> Sleep · HRV ·
+      Resting HR · Strain-so-far · Start Workout</p>
+      <p>The signature form. One dominant metric answering the question you woke up with, five supporting
+      indicators arranged in an L around it — the four numbers that <i>explain</i> the recovery score, plus the
+      one action you might take because of it.</p>
+      <p><b>Why it works.</b> The 40pt numeral against five 21pt ones is a 1.9× step, so the eye lands on 68
+      before it has decided to read anything (visual weight → focal point → eye path). The L-shaped remainder
+      creates an asymmetric balance that reads as <i>energetic and prioritised</i>, where a 3×3 of equals would
+      read as a table you have to scan. Gestalt proximity does the grouping for free: the five small cells form
+      one perceptual group because they share size and spacing, so they're understood as "the details" without
+      any label saying so.</p>
+      <p><b>Reading order.</b> Down the 2:2, then right along the top small column, then down. The eye never
+      crosses the block.</p>
+      <p class="small"><b>Fit at 40mm:</b> ✅ clean. The 2:2's ring is ⌀76 with a 40pt numeral inside a ~64pt
+      inner disc. The five 1:1s are glyph + 2 digits, no labels — exactly the constraint §13 derived. The
+      strain cell shows <b>2</b>, not 2.3: no decimals at 1:1.</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g8" style="width:162px;height:197px">
+        <div class="cell sp2" style="padding:8px;align-items:center;justify-content:center;gap:3px">
+          <span class="circ" style="--d:76px">
+            <span class="ring" style="--f:.855;--c:var(--caution);--w:6px"></span>
+            <span class="notch" style="--a:1;--w:6px"></span>
+            <span class="cc" style="gap:0"><span class="num n40">11</span>
+              <span class="lbl s" style="color:var(--text-secondary);font-size:10px">/13.3</span></span></span>
+          <span class="band" style="color:var(--caution)">86% OF TARGET</span>
+        </div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g gf" width="12" height="12" style="color:var(--success)"><use href="#i-heart"/></svg>
+          <span class="num n21">68</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <span class="lbl s" style="font-size:10px">CAL</span>
+          <span class="num n21">412</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--text-secondary)"><use href="#i-cal"/></svg>
+          <span class="num n21">72</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center">
+          <svg class="g" width="21" height="21" style="color:#fff;stroke-width:1.6;margin:0 auto"><use href="#i-run"/></svg></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center">
+          <svg class="g" width="21" height="21" style="color:#fff;stroke-width:1.6;margin:0 auto"><use href="#i-stack"/></svg></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197</span>
+    </div>
+    <div>
+      <h4>2 · Training Day</h4>
+      <p class="small" style="margin:0 0 8px"><b>2:2</b> Strain vs target (top-left) · <b>1:1 ×5</b> Recovery ·
+      Calories · Weekly load · Start Workout · Start Stack</p>
+      <p>Same skeleton, different occupant. At 2pm the question isn't "how did I sleep" — it's "how much is left
+      in today?" So the target gauge takes the dominant slot and recovery demotes to a 1:1 reference number.</p>
+      <p><b>The interesting move</b> is putting <i>both</i> launchers in the bottom-right corner cells. They're
+      the only two cells that aren't numbers, they're adjacent, and they sit closest to where the thumb arrives —
+      so the board has a quiet "read the top, act at the bottom" structure without any divider drawing it.</p>
+      <p class="small"><b>Fit at 40mm:</b> ⚠ one compromise. "412" is three digits at 21pt ≈ 35pt against a
+      32.7pt content box — it needs the inset-4 exception, and "CAL" is a 3-char micro-label, at the limit.
+      This is the composition that proves the §13 verdict: it works, but only because we relaxed the inset.</p>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g8" style="width:162px;height:197px">
+        <div class="cell sp2" style="padding:8px;align-items:center;justify-content:center;gap:4px">
+          <svg class="g" width="24" height="24" style="color:var(--brand);margin:0 auto"><use href="#i-bed"/></svg>
+          <span class="num n40">2:10</span>
+          <span class="band" style="color:var(--brand)">TO BEDTIME</span>
+          <span class="ctx" style="font-size:10px">Need 8h 08m</span>
+        </div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--info)"><use href="#i-moon"/></svg>
+          <span class="num n21">82</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--caution)"><use href="#i-bolt"/></svg>
+          <span class="num n21">14</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g gf" width="12" height="12" style="color:var(--success)"><use href="#i-heart"/></svg>
+          <span class="num n21">68</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--text-secondary)"><use href="#i-wave"/></svg>
+          <span class="num n21">62</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <span class="lbl s" style="font-size:10px">RHR</span>
+          <span class="num n21">48</span></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197</span>
+    </div>
+    <div>
+      <h4>3 · Evening Wind-Down</h4>
+      <p class="small" style="margin:0 0 8px"><b>2:2</b> Time to bed (top-left) · <b>1:1 ×5</b> Last night's
+      sleep score · Today's strain · Recovery · HRV · RHR</p>
+      <p>The 2:2 is a countdown, not a score — which is the one place the dominant block holds a <i>time</i>
+      rather than a metric. "2:10" is four glyphs at 40pt ≈ 79pt in an 89pt content box: fits, but it's the
+      widest thing the 2:2 ever holds, so it sets the ceiling.</p>
+      <p><b>Emotional pacing.</b> Evening is the one moment in the day this app should feel calm rather than
+      motivating. The teal <code>accentBrand</code> instead of a band colour, a glyph instead of a gauge, and no
+      progress arc anywhere in the block — nothing here is asking to be closed or completed.</p>
+      <p class="small"><b>Fit at 40mm:</b> ✅ but tight. The 2:2 has four stacked elements (glyph / numeral /
+      band / context) in 112.7pt of height — 24 + 40 + 13 + 12 + gaps ≈ 101. Any fifth element breaks it.</p>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g8" style="width:162px;height:197px">
+        <div class="cell sp3" style="padding:8px;flex-direction:row;align-items:center;gap:8px">
+          <span style="display:flex;flex-direction:column;gap:2px;flex:1">
+            <span class="lbl s">RECOVERY</span>
+            <span style="display:flex;align-items:baseline;gap:5px">
+              <span class="num n32">68</span><span class="unit s">%</span>
+              <span class="band" style="color:var(--success)">GOOD</span></span></span>
+          <svg class="g" width="14" height="14" style="color:var(--success)"><use href="#i-up"/></svg>
+        </div>
+        <div class="cell sp3" style="padding:8px;flex-direction:row;align-items:center;gap:8px">
+          <span style="display:flex;flex-direction:column;gap:2px;flex:1">
+            <span class="lbl s">STRAIN</span>
+            <span style="display:flex;align-items:baseline;gap:5px">
+              <span class="num n32">11.4</span>
+              <span class="band" style="color:var(--caution)">86%</span></span></span>
+          <span style="width:48px"><span class="linbar" style="--f:86%;--t:100%;--c:var(--caution)"><i></i><span class="tgt"></span></span></span>
+        </div>
+        <div class="cell sp3" style="padding:8px;flex-direction:row;align-items:center;gap:9px">
+          <svg class="g" width="24" height="24" style="color:#fff;stroke-width:1.6"><use href="#i-run"/></svg>
+          <span style="display:flex;flex-direction:column;gap:1px">
+            <span style="font:600 19px/1.05 -apple-system,system-ui;color:#fff">Outdoor Run</span>
+            <span class="ctx" style="font-size:10px">Tue · 4.2 mi</span></span>
+        </div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197</span>
+    </div>
+    <div>
+      <h4>4 · Minimal</h4>
+      <p class="small" style="margin:0 0 8px"><b>1:3 ×3</b> Recovery · Strain vs target · Start Workout</p>
+      <p>The banded-egalitarian family (§16). Three full-width rows, no hierarchy, no asymmetry — which makes it
+      calm, scannable, and completely characterless. That's the right trade for a default: this is the layout a
+      new user should get before they've told us what they care about.</p>
+      <p><b>The compensation for having no size hierarchy</b> is that each band can hold real Anatomy A/B content
+      — label, 32pt numeral, unit, band word, gauge. Nothing is truncated. Compare with composition 1, where five
+      of six blocks lost their labels entirely.</p>
+      <p class="small"><b>Fit at 40mm:</b> ✅ the most comfortable composition in the set. 146 × 44.3 per band is
+      generous; "11.4" at 32pt ≈ 63pt with room for a gauge beside it.</p>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g8" style="width:162px;height:197px">
+        <div class="cell sp2" style="padding:8px;align-items:center;justify-content:center;gap:3px">
+          <span class="circ" style="--d:70px"><span class="ring" style="--f:.82;--c:var(--info);--w:6px"></span>
+            <span class="cc"><span class="num n40">82</span></span></span>
+          <span class="band" style="color:var(--info)">SLEEP · 7h42</span>
+        </div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g gf" width="12" height="12" style="color:var(--success)"><use href="#i-heart"/></svg>
+          <span class="num n21">68</span></div>
+        <div class="cell" style="padding:4px;align-items:center;justify-content:center;gap:1px">
+          <svg class="g" width="13" height="13" style="color:var(--text-secondary)"><use href="#i-wave"/></svg>
+          <span class="num n21">62</span></div>
+        <div class="cell sp3" style="padding:8px;flex-direction:row;align-items:center;gap:9px">
+          <svg class="g" width="22" height="22" style="color:#fff;stroke-width:1.6"><use href="#i-stack"/></svg>
+          <span style="display:flex;flex-direction:column;gap:1px">
+            <span style="font:600 18px/1.05 -apple-system,system-ui;color:#fff">Push Day A</span>
+            <span class="ctx" style="font-size:10px">6 segments · ~48 min</span></span>
+        </div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 40mm</b> · 162×197</span>
+    </div>
+    <div>
+      <h4>5 · Hybrid (legal, but use sparingly)</h4>
+      <p class="small" style="margin:0 0 8px"><b>2:2</b> Sleep · <b>1:1 ×2</b> Recovery · HRV · <b>1:3</b> Start Stack</p>
+      <p>This is the one packing that mixes the two families — a 2:2 in rows 1–2 with a 1:3 in the free row 3.
+      It <b>tiles perfectly</b> (§16 proves it), and it's genuinely useful: hierarchy on top, one committed action
+      at the bottom.</p>
+      <p><b>Why "sparingly."</b> Two organising principles are visible at once — an asymmetric block <i>and</i> a
+      band — and the eye has to resolve which one is the structure. It works here only because the band is an
+      <i>action</i>, not a metric, so it reads as a footer rather than as a competing tier. Put a metric in that
+      band and the board falls apart.</p>
+      <p class="small"><b>Fit at 40mm:</b> ✅. The 1:3 footer holds a template name at 18pt plus a context line
+      in 44.3pt of height.</p>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="comp">
+    <div>
+      <div class="watch true"><div class="canvas g12" style="width:211px;height:257px">
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">RECOV</span><span class="num n21">68</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">STRAIN</span><span class="num n21">11.4</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">SLEEP</span><span class="num n21">82</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">HRV</span><span class="num n21">62</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">RHR</span><span class="num n21">48</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">SPO2</span><span class="num n21">98</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">LOAD</span><span class="num n21">72</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">CAL</span><span class="num n21">412</span></div>
+        <div class="cell pad8" style="align-items:center;justify-content:center;gap:2px">
+          <span class="lbl s">STEPS</span><span class="num n21">8.4k</span></div>
+      </div></div>
+      <span class="cap"><span class="truetag">1:1</span> <b>watch 49mm Ultra 3</b> · 211×257 · gutter 12</span>
+    </div>
+    <div>
+      <h4>6 · Ultra Dense</h4>
+      <p class="small" style="margin:0 0 8px"><b>1:1 ×9</b> — nine labelled metrics, 49mm only</p>
+      <p>The board that only exists at the ceiling. At 62.3 × 77.7 with inset 8, a 1:1 finally fits a 6-char
+      label <i>and</i> a 21pt numeral — so the whole grid becomes labelled Anatomy A tiles and the glyph
+      convention isn't needed.</p>
+      <p><b>This is also the board that shouldn't ship as a default.</b> Nine equal numbers is a table; DESIGN/01
+      §0's glanceability law explicitly prefers fewer, bigger tiles, and the in-workout grid caps at six slots
+      for the same reason. Offer it, don't recommend it.</p>
+      <p class="small"><b>At 40mm this composition is illegal</b> — the layout editor must reject nine labelled
+      1:1s on a narrow canvas, or silently degrade every cell to glyph + 2 digits, which changes eight of the
+      nine tiles. That's the strongest argument for the down-scaling rule in §16.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 16. TILING RULES ===================== -->
+<section id="tiling">
+  <h2><span class="kicker">Part 2 · rules</span>What packs, what doesn't, and the two layout families</h2>
+
+  <h3>The complete enumeration</h3>
+  <p>With pieces {1:1, 1:3, 2:2} in a 3×3, there are <b>exactly 16 perfect tilings</b>. The proof is short
+  enough to be worth writing down, because it produces the design rule:</p>
+  <ul>
+    <li><b>A 2:2 has only four legal positions</b> — rows 1–2 or 2–3, columns 1–2 or 2–3. All four are corners.
+    There is no centre position, because 3 − 2 = 1 leaves exactly one offset per axis.</li>
+    <li><b>At most one 2:2 per board.</b> All four positions contain the centre cell (2,2), so any two of them
+    overlap. This is not a soft guideline — it is arithmetic.</li>
+    <li><b>A 1:3 requires a fully free row.</b> With a 2:2 present, two of the three rows are partially occupied,
+    so <b>at most one 1:3</b> can coexist with a 2:2, and only in the single untouched row.</li>
+    <li><b>Boards without a 2:2:</b> each of the three rows is independently either a 1:3 or three 1:1s →
+    2³ = <b>8 tilings</b>.</li>
+    <li><b>Boards with a 2:2:</b> 4 positions × 2 states for the free row (1:3 or three 1:1) = <b>8 tilings</b>.</li>
+  </ul>
+  <p><b>Everything else leaves dead cells.</b> Two 2:2s (overlap). A 2:2 plus a 1:3 in one of its own rows
+  (overlap). A 1:3 in a row with any 1:1 already placed (a 1:3 <i>is</i> the whole row). Those are the only
+  failure modes — the piece set is small enough that the editor can validate placement in constant time.</p>
+
+  <h3>Two layout families, not one system with a constraint</h3>
+  <p class="lede">Because a 1:3 can't share a row with a 2:2, the 16 tilings split cleanly into two families with
+  genuinely different characters. Treat this as the system's expressive range, not its limitation.</p>
+
+  <div class="tw"><table>
+    <tr><th></th><th>Family A — asymmetric / hierarchical</th><th>Family B — banded / egalitarian</th></tr>
+    <tr><td><b>Shape</b></td><td>One 2:2 + an L of five 1:1</td><td>Rows of 1:3 and/or triplets of 1:1</td></tr>
+    <tr><td><b>Tilings</b></td><td>4 (one per corner)</td><td>8</td></tr>
+    <tr><td><b>Type tiers</b></td><td>40pt vs 21pt — a 1.9× step</td><td>32pt (or 21pt) throughout — one tier</td></tr>
+    <tr><td><b>Reads as</b></td><td>"Here is the answer, and here's what's behind it"</td><td>"Here are your numbers"</td></tr>
+    <tr><td><b>Emotional register</b></td><td>Directed, opinionated, energetic</td><td>Calm, neutral, complete</td></tr>
+    <tr><td><b>Best for</b></td><td>Moment-driven screens: morning recovery, mid-session strain, evening wind-down. <b>The default for a returning user with an established routine.</b></td><td>Reference screens, and the <b>onboarding default</b> before Train knows what the user cares about. Also the safe fallback at 40mm, since bands don't need micro-labels.</td></tr>
+    <tr><td><b>Labels at 40mm</b></td><td class="mid">⚠ 1:1 cells lose them (glyph only)</td><td class="yes">✅ full labels survive in bands</td></tr>
+    <tr><td><b>Hybrid</b></td><td colspan="2">2:2 + two 1:1 + one 1:3 in the free row. Legal and useful (composition 5) — but only when the band is an <b>action</b>, not a metric. Two competing organising principles otherwise.</td></tr>
+  </table></div>
+
+  <h3>Where the 2:2 should sit</h3>
+  <p>All four corner placements, at true 40mm size:</p>
+  <div class="scrollrow"><div class="strip">
+    <div class="mk"><div class="watch true"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+      <div class="cell sp2" style="background:rgba(64,200,224,.22)"><span class="t">2:2</span></div>
+      <div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>top-left</b> <span class="chip c">recommended</span></span></div>
+    <div class="mk"><div class="watch true"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+      <div class="cell"></div>
+      <div class="cell sp2" style="background:rgba(64,200,224,.22)"><span class="t">2:2</span></div>
+      <div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>top-right</b></span></div>
+    <div class="mk"><div class="watch true"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell sp2" style="background:rgba(64,200,224,.22)"><span class="t">2:2</span></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>bottom-left</b></span></div>
+    <div class="mk"><div class="watch true"><div class="canvas g8 gridguide" style="width:162px;height:197px">
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell sp2" style="background:rgba(64,200,224,.22)"><span class="t">2:2</span></div>
+      <div class="cell"></div>
+    </div></div><span class="cap"><span class="truetag">1:1</span> <b>bottom-right</b></span></div>
+  </div></div>
+
+  <div class="note">
+    <h5>Recommendation: <b>top-left</b>, and make it the system default</h5>
+    <p>Three converging reasons:</p>
+    <ul>
+      <li><b>The watch draws its own chrome in the top-right.</b> On an in-app screen the system time sits there.
+      A dominant block in the top-right competes with it for the same corner and for the same "most important
+      thing on screen" role. Top-left is the only corner with no system tenant.</li>
+      <li><b>First fixation.</b> On a wrist raise the eye lands high-left in an LTR layout, before any deliberate
+      scan begins. Putting the answer where the eye already is means the primary metric is read in the first
+      ~200ms — the difference between a glance and a look.</li>
+      <li><b>The L then flows correctly.</b> Top-left puts the five subordinate cells to the right of and below
+      the block, so the reading path is block → right column → bottom row: a single continuous sweep. Bottom-left
+      or bottom-right force the eye to read details <i>before</i> the answer, then jump back.</li>
+    </ul>
+    <p><b>Ruling:</b> the editor offers all four, defaults to top-left, and does not let a composition change
+    corner between size classes — a layout that jumps corners on a different watch destroys spatial consistency.</p>
+  </div>
+
+  <h3>Down-scaling: what happens on a smaller watch</h3>
+  <p>Compositions are authored on the phone (Lane 4's layout editor) and rendered on whatever watch is paired.
+  The grid itself is fluid — 3×3 always — so the geometry never breaks. What breaks is <b>content fit</b>.
+  The degradation ladder, applied per cell, in this order:</p>
+  <ol style="max-width:78ch;color:#C9C9CE;padding-left:22px">
+    <li><b>Drop the unit</b> (already the in-workout precedent at 4+ slots).</li>
+    <li><b>Drop decimals</b> — 11.4 → 11 at 1:1. Never at 1:3 or 2:2.</li>
+    <li><b>Label → micro-label → glyph.</b> "RECOVERY" → "RECOV" (49mm) → glyph (40mm). If no glyph is defined
+    for a kind, the cell renders numeral-only rather than a truncated word. <b>Never truncate at render time</b>
+    — the DESIGN/01 §2.4 principle holds: the short forms <i>are</i> the strings, chosen once.</li>
+    <li><b>Drop the context line</b> in 2:2 and 1:3.</li>
+    <li><b>Gauge → no gauge.</b> Last resort, since the gauge is often the redundant non-colour channel.</li>
+  </ol>
+  <p><b>What never happens:</b> re-flowing to a different tiling. A 2:2 stays a 2:2 at 40mm. Spatial consistency
+  across a user's devices outranks perfect fit — a layout that rearranges itself is a layout the user has to
+  re-learn on every watch.</p>
+  <div class="note warn">
+    <h5>Editor rule this implies</h5>
+    <p>The phone-side editor must <b>preview at the paired watch's size, not at a generic one</b>, and warn when
+    a composition only survives via steps 3–5. Composition 6 (nine labelled 1:1s) is the canonical example: it's
+    a great Ultra board and a bad 40mm board, and the user should be told that while they're building it, not
+    after they've raised their wrist.</p>
+  </div>
+
+  <h3>Is the 2:2 occupant time-of-day dependent?</h3>
+  <p>Compositions 1, 2 and 3 are the same skeleton with three different dominant metrics — recovery in the
+  morning, strain mid-day, bedtime in the evening — which raises the obvious question: should the dashboard
+  <b>rotate the 2:2 occupant automatically</b>?</p>
+  <p><b>My read: the instinct is right, the automation is over-clever.</b> The value is real (the dominant slot
+  should hold what you came for), but auto-rotation breaks the single property that makes a dashboard worth
+  having — <b>you always know where things are</b>. A user who glances at 5:55pm and 6:05pm and sees two
+  different boards has lost the muscle memory that made the glance fast in the first place. It also makes the
+  screen unpredictable in exactly the wrist-down, 300ms conditions it's designed for.</p>
+  <p><b>Recommendation: ship boards, not rotation.</b> Let the user author two or three named boards
+  ("Morning", "Training", "Wind-down") and page between them with the Digital Crown — the same
+  paging-not-scrolling model DESIGN/01 §0 already argues for, with the same justification. Then, if we want the
+  system to help, <b>reorder which board opens first</b> by time of day. The layout never changes; only the
+  starting page does. That's a safe, reversible, learnable version of the same idea — and it's a natural home
+  for the RelevanceKit signals Part 1 already recommends donating.</p>
+</section>
+
+<!-- ===================== 17. VS GRIDRECIPE ===================== -->
+<section id="recipe">
+  <h2><span class="kicker">Part 2 · systems</span>The lego grid vs. the in-workout <code>GridRecipe</code></h2>
+  <p class="lede">Train now has two grid systems on the same 162pt-wide screen. They rhyme enough that someone
+  will eventually ask whether they should be one thing. Here's the comparison and the answer.</p>
+
+  <div class="tw"><table>
+    <tr><th></th><th>In-workout <code>MetricPage</code> / GridRecipe</th><th>Dashboard lego grid</th></tr>
+    <tr><td><b>Structure</b></td><td>1–6 slots; <code>large</code> (1–3, full-width stacked rows) or <code>mediumGrid</code> (4–6)</td><td>Fixed 3×3 modular grid; spans 1:1 / 1:3 / 2:2</td></tr>
+    <tr><td><b>Row heights</b></td><td>Deliberately unequal — the 5-slot recipe is 32% / 32% / 36%</td><td>Equal thirds, always</td></tr>
+    <tr><td><b>Authoring model</b></td><td><b>By count.</b> User picks <i>how many</i> metrics; the system picks the arrangement from a recipe table</td><td><b>By placement.</b> User picks <i>where</i> each block goes and how big it is</td></tr>
+    <tr><td><b>Optimised for</b></td><td>Maximum numeral size under motion blur, 300–500ms glance, sweaty arm</td><td>Browsing and comparison at rest, wrist up, deliberate</td></tr>
+    <tr><td><b>Hierarchy</b></td><td>Mostly flat within a page; hierarchy comes from <i>which page</i> you're on</td><td>Explicit, via span + ramp step</td></tr>
+    <tr><td><b>Max density</b></td><td>6 slots (capped for glanceability)</td><td>9 cells (allowed, discouraged)</td></tr>
+  </table></div>
+
+  <h4>Where they genuinely rhyme</h4>
+  <ul>
+    <li><b>Tile anatomy A / B / C</b> — the same three shapes, with the same prohibition: composites don't fit in
+    small cells (in-workout bans B and C at 5–6 slots; lego bans C at 1:1 at every size).</li>
+    <li><b>The gutter rule</b> — 12 at ≥198 wide, else 8. Same constant, same cutover.</li>
+    <li><b>Radius 6, tile inset 8, internal ≤ external</b> — shared, with the lego system's one stated exception
+    (inset 4 at 1:1).</li>
+    <li><b>The metric type ramp</b> — both systems index into the same five steps, just at different slot counts.</li>
+    <li><b>The 40mm fit law</b> — both are governed by 162×197, and both discovered the same failure mode:
+    labels stop fitting before numerals do.</li>
+  </ul>
+
+  <div class="note">
+    <h5>Recommendation: don't unify the layout engines. Unify one level down.</h5>
+    <p><b>Share the tile, not the grid.</b> Extract a single <code>MetricTile</code> component in
+    <code>TrainMetricViews</code> that owns anatomy A/B/C, the ramp mapping, the label/short-label/glyph
+    degradation ladder, and the AOD/accented rules — then let each surface own its own layout engine and simply
+    hand tiles a size. One place to fix a fit bug; two places to express a layout intent.</p>
+    <p><b>Why not unify the grids.</b> They optimise for opposite things. The in-workout recipes are unequal on
+    purpose — 32/32/36 exists because the footer row needs 71pt for a composite and the peers don't. Forcing that
+    into equal thirds would shrink the numerals it exists to protect. Conversely, forcing the dashboard into a
+    count-driven recipe table would delete the 2:2, and with it the hierarchy that makes the dashboard worth
+    building. A shared engine would have to be the union of both sets of constraints, which means it would be
+    worse at both jobs.</p>
+    <p><b>Where they must agree.</b> One <code>LayoutLibrary</code> <code>revision</code> covering both, so a sync
+    envelope carrying a dashboard composition and a workout page can't disagree about schema version. And one
+    canonical short-label/glyph table per <code>MetricKind</code> — DESIGN/01 §2.4's column, <b>extended with a
+    ≤4-char micro-label and a glyph</b>, since the lego system's 32.7pt cell is 13pt narrower than what that
+    column was budgeted for.</p>
+  </div>
+</section>
+
+<!-- ===================== 18. RECOMMENDATIONS ===================== -->
+<section id="recs">
+  <h2><span class="kicker">Closing</span>Recommendations and open questions</h2>
+
+  <h3>Three things I'd do first</h3>
+  <ol style="max-width:78ch;color:#C9C9CE;padding-left:22px">
+    <li><b>Rebuild <code>accessoryRectangular</code> for Recovery and Strain, before anything new is added.</b>
+    It's the Smart Stack card — today it's a nearly empty black rectangle, which is the single most visible
+    quality problem in the bundle and the surface most likely to be seen by someone deciding whether Train is
+    a serious app. Three-line grammar, band word, guidance copy. One afternoon of work, disproportionate return.</li>
+    <li><b>Make strain-vs-target the default Strain rendering (S-C), with the absolute 0–21 view as the nil-target
+    fallback.</b> It's the audit's rank-2 gap, it doesn't cost a widget kind, and it converts Train's headline
+    metric from a number into a decision. It's also the change that most clearly differentiates us from a generic
+    HealthKit dashboard.</li>
+    <li><b>Adopt the band-arc + marker silhouette (R-C / S-B) as the Train complication signature.</b> Recovery
+    with three segments, Strain with four — related but not identical, ownable at a glance, and meaning survives
+    accented mode through marker <i>position</i> rather than hue. This is the cheapest way to stop looking like
+    every other third-party gauge widget.</li>
+  </ol>
+
+  <h3>Fit verdict, restated in one paragraph</h3>
+  <p><b>The 3×3 lego grid works at 40mm</b> — 48.7 × 60.3pt cells with an 8pt gutter, geometrically clean, above
+  the touch floor. <b>But the 1:1 cell is not a labelled metric tile at that size.</b> Its 32.7pt content width
+  fits a 2-digit numeral at <code>metric.s</code> or a 4-character label, not both; the DESIGN/01 §2.4 short-label
+  column was budgeted for a 65pt cell and is 13pt too wide for this one. So at the floor a 1:1 is
+  <b>glyph + two digits + optional ring</b>, and it needs a tile inset of 4 instead of 8 to hold even that. The
+  2:2 (105.3 × 128.7) and 1:3 (162 × 60.3) are both comfortable at 40mm and need no exceptions. Design the
+  system on that basis and it holds; assume the 1:1 behaves like a metric tile and it will fail on device.</p>
+
+  <h3>Open questions for Rob</h3>
+  <ul>
+    <li><b>Add <code>metric.xs = 17</code> to the ramp?</b> Needed for decimals at 1:1 and for the dual-arc and
+    duration-first complication variants. My preference: yes, add it once here rather than let three surfaces
+    improvise a 17pt. It's a token change.</li>
+    <li><b>Micro-labels or glyphs at 1:1?</b> I've designed glyphs, because ≤4 characters can't name most kinds
+    honestly. But a glyph-only cell is harder for VoiceOver users and for anyone who hasn't learned the icon set.
+    Alternative: 1:1 cells always show a glyph, and the <i>first</i> 1:1 in reading order shows a micro-label as
+    a legend. Needs your call.</li>
+    <li><b>Boards vs. auto-rotation.</b> I've recommended user-authored named boards with time-of-day
+    <i>ordering</i> rather than an auto-rotating 2:2. If you want true rotation, it needs a visible, learnable
+    trigger (a stated time, not a heuristic).</li>
+    <li><b>Does the 1:1 inset-4 exception get blessed in DESIGN/01, or stay local to the dashboard spec?</b>
+    It's a real deviation from a signed-off rule and shouldn't be smuggled in.</li>
+    <li><b>Where does the dashboard live in the watch app's navigation?</b> This exploration designs the screen,
+    not its entry point. Root tab? Crown-paged sibling of the Start screen? That changes whether boards can
+    themselves be pages.</li>
+    <li><b>Sleep score vs. duration as the headline (SL-A vs SL-B).</b> Score is our differentiator; duration is
+    what users already understand and what Apple shows. I lean SL-A, but it's a positioning call as much as a
+    design one.</li>
+    <li><b>Is a shared token file for the complications target acceptable?</b> The audit flags two parallel band
+    definitions that can drift. A third hand-transcription for the dashboard would make three.</li>
+  </ul>
+
+  <p class="small" style="margin-top:32px;color:var(--text-tertiary)">Exploration gallery C · design track ·
+  2026-07-29 · Inputs: <code>DESIGN/research/complications-audit.md</code>,
+  <code>DESIGN/01-session-shell-and-metric-tiles.md</code> §2, <code>DesignTokens.swift</code>,
+  <code>WatchCanvas.swift</code>, <code>TrainWatchComplications/</code>. Not a spec — input to a future
+  <code>DESIGN/05-notifications-complications.md</code>.</p>
+</section>
+
+</div>
+</body>
+</html>
