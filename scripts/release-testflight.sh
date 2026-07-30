@@ -11,12 +11,16 @@
 #
 # Requirements:
 #   - xcodegen installed (brew install xcodegen)
-#   - App Store Connect API key at ~/.appstoreconnect/private_keys/AuthKey_XM4FB7G6WR.p8
+#   - DEVELOPMENT_TEAM, ASC_KEY_ID and ASC_ISSUER_ID set in the environment,
+#     or in a gitignored scripts/.env (see scripts/.env.example)
+#   - App Store Connect API key at
+#     ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
 #   - The Train app record must exist in App Store Connect (bundle id com.robstout.train)
 #
 # Signing notes (inherited from Hopscotch, they apply verbatim here):
-#   - Team RPDDQP7KZ5 is the program team — required for App Groups + HealthKit
-#   - Personal team VJKRVGGNXV silently strips entitlements; never use for distribution
+#   - DEVELOPMENT_TEAM must be the *program* team — required for App Groups
+#     and HealthKit; a personal team silently strips entitlements, so never
+#     use one for distribution
 #   - The watch app + complications extension ride inside the iOS archive
 #   - xcodegen MUST run AFTER any project.yml change, BEFORE archiving
 #
@@ -32,9 +36,14 @@ ARCHIVE_PATH="$ARCHIVE_DIR/Train.xcarchive"
 EXPORT_PATH="$ARCHIVE_DIR/export"
 EXPORT_OPTIONS_PLIST="$ARCHIVE_DIR/ExportOptions.plist"
 
-DEVELOPMENT_TEAM="RPDDQP7KZ5"
-ASC_KEY_ID="XM4FB7G6WR"
-ASC_ISSUER_ID="69a6de91-e039-47e3-e053-5b8c7c11a4d1"
+# Account identifiers come from the environment so they stay out of a public
+# repo. Set them in your shell profile, or in a gitignored scripts/.env which
+# is sourced below. The .p8 private key is never in the repo either way.
+[[ -f "$REPO_ROOT/scripts/.env" ]] && source "$REPO_ROOT/scripts/.env"
+
+DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}"
+ASC_KEY_ID="${ASC_KEY_ID:-}"
+ASC_ISSUER_ID="${ASC_ISSUER_ID:-}"
 ASC_KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
 BLUE="\033[34m"; GREEN="\033[32m"; YELLOW="\033[33m"; RED="\033[31m"; RESET="\033[0m"
@@ -52,13 +61,18 @@ while [[ $# -gt 0 ]]; do
         --no-bump)   BUMP_BUILD=false; shift ;;
         --version)   NEW_VERSION="$2"; shift 2 ;;
         --no-commit) AUTO_COMMIT=false; shift ;;
-        -h|--help)   sed -n '2,22p' "$0" | sed 's/^# \?//'; exit 0 ;;
+        # Print the whole header block, however long it grows — a hardcoded
+        # line range silently truncates help the moment a note is added.
+        -h|--help)   awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
         *)           fail "Unknown argument: $1" ;;
     esac
 done
 
 step "Preflight checks"
 [[ -f "$PROJECT_YML" ]] || fail "project.yml not found at $PROJECT_YML"
+for var in DEVELOPMENT_TEAM ASC_KEY_ID ASC_ISSUER_ID; do
+    [[ -n "${!var}" ]] || fail "$var is not set — export it or add it to scripts/.env (see scripts/.env.example)"
+done
 [[ -f "$ASC_KEY_PATH" ]] || fail "App Store Connect API key not found at $ASC_KEY_PATH"
 command -v xcodegen >/dev/null || fail "xcodegen not installed (brew install xcodegen)"
 command -v xcodebuild >/dev/null || fail "xcodebuild not found"

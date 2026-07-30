@@ -21,3 +21,6 @@ Packages/*/.swiftpm/
 
 # Tooling residue
 .playwright-mcp/
+
+# Local credentials (see scripts/.env.example)
+scripts/.env
