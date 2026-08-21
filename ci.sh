@@ -57,6 +57,13 @@ log "Using watchOS simulator $WATCH_SIM_UDID"
 log "xcodegen generate"
 xcodegen generate
 
+# Design tokens are generated from DesignTokens.json — assert the committed
+# DesignTokens.Generated.swift matches, so a hand-edit of the generated file or
+# a forgotten regenerate fails here rather than silently diverging from the JSON.
+log "design tokens: checking generated file is in sync"
+swift "$REPO_ROOT/tools/gen-tokens.swift" --check \
+  || fail "design tokens out of sync — run: swift tools/gen-tokens.swift"
+
 run_package_tests() {
   local package_dir="$1" scheme="$2" destination="$3"
   log "swift package tests: $scheme ($destination)"

@@ -1,4 +1,5 @@
 import SwiftUI
+import TrainCore
 
 /// Design tokens for the session shell + metric tile system, transcribed from
 /// `DESIGN/01-session-shell-and-metric-tiles.md` §2.1a–d, §2.2. This is the
@@ -26,11 +27,11 @@ public enum DesignTokens {
 
         public var baseSize: CGFloat {
             switch self {
-            case .hero: return 56
-            case .xl: return 40
-            case .l: return 32
-            case .m: return 26
-            case .s: return 21
+            case .hero: return TokenValues.typeMetricHeroSize
+            case .xl: return TokenValues.typeMetricXlSize
+            case .l: return TokenValues.typeMetricLSize
+            case .m: return TokenValues.typeMetricMSize
+            case .s: return TokenValues.typeMetricSSize
             }
         }
 
@@ -38,11 +39,11 @@ public enum DesignTokens {
         /// document-wide 0.7 default as the base size shrinks.
         public var minimumScaleFactor: CGFloat {
             switch self {
-            case .hero: return 0.75
-            case .xl: return 0.75
-            case .l: return 0.80
-            case .m: return 0.85
-            case .s: return 0.90
+            case .hero: return TokenValues.typeMetricHeroMinScale
+            case .xl: return TokenValues.typeMetricXlMinScale
+            case .l: return TokenValues.typeMetricLMinScale
+            case .m: return TokenValues.typeMetricMMinScale
+            case .s: return TokenValues.typeMetricSMinScale
             }
         }
 
@@ -63,60 +64,63 @@ public enum DesignTokens {
         }
     }
 
-    public static let unitFontSize: CGFloat = 15
+    public static var unitFontSize: CGFloat { TokenValues.typeUnitSize }
     public static let unitFontWeight: Font.Weight = .medium
     public static var unitFont: Font { .system(size: unitFontSize, weight: unitFontWeight, design: .default) }
 
-    public static let labelFontSize: CGFloat = 12
-    public static let labelTracking: CGFloat = 0.06 // em, applied as absolute pt at call site
+    public static var labelFontSize: CGFloat { TokenValues.typeLabelSize }
+    public static var labelTracking: CGFloat { TokenValues.typeLabelTracking } // em, applied as absolute pt at call site
     public static var labelFont: Font { .system(size: labelFontSize, weight: .semibold, design: .default) }
 
     /// `type.label.s` — 5–6-slot cell captions. **Hard floor — never smaller.**
-    public static let labelSmallFontSize: CGFloat = 11
+    public static var labelSmallFontSize: CGFloat { TokenValues.typeLabelSmallSize }
     public static var labelSmallFont: Font { .system(size: labelSmallFontSize, weight: .semibold, design: .default) }
 
-    public static let captionSmallFontSize: CGFloat = 11
+    public static var captionSmallFontSize: CGFloat { TokenValues.typeCaptionSmallSize }
     public static var captionSmallFont: Font { .system(size: captionSmallFontSize, weight: .medium, design: .default) }
 
     // MARK: - §2.1a Typography — non-metric UI ramp
 
-    public static var displayFont: Font { .system(size: 44, weight: .semibold, design: .default) }
-    public static var displaySmallFont: Font { .system(size: 32, weight: .semibold, design: .default) }
-    public static var titleFont: Font { .system(size: 20, weight: .semibold, design: .default) }
-    public static var bodyFont: Font { .system(size: 16, weight: .regular, design: .default) }
-    public static var bodyEmphasizedFont: Font { .system(size: 16, weight: .semibold, design: .default) }
-    public static var captionFont: Font { .system(size: 13, weight: .regular, design: .default) }
+    public static var displayFont: Font { .system(size: TokenValues.typeDisplaySize, weight: .semibold, design: .default) }
+    public static var displaySmallFont: Font { .system(size: TokenValues.typeDisplaySmallSize, weight: .semibold, design: .default) }
+    public static var titleFont: Font { .system(size: TokenValues.typeTitleSize, weight: .semibold, design: .default) }
+    public static var bodyFont: Font { .system(size: TokenValues.typeBodySize, weight: .regular, design: .default) }
+    public static var bodyEmphasizedFont: Font { .system(size: TokenValues.typeBodySize, weight: .semibold, design: .default) }
+    public static var captionFont: Font { .system(size: TokenValues.typeCaptionSize, weight: .regular, design: .default) }
 
     // MARK: - §2.1b Spacing
 
-    public static let spaceXS: CGFloat = 4
-    public static let spaceSM: CGFloat = 8
-    public static let spaceMD: CGFloat = 12
-    public static let spaceLG: CGFloat = 16
-    public static let spaceXL: CGFloat = 24
-    public static let spaceXXL: CGFloat = 32
+    public static var spaceXS: CGFloat { TokenValues.spaceXs }
+    public static var spaceSM: CGFloat { TokenValues.spaceSm }
+    public static var spaceMD: CGFloat { TokenValues.spaceMd }
+    public static var spaceLG: CGFloat { TokenValues.spaceLg }
+    public static var spaceXL: CGFloat { TokenValues.spaceXl }
+    public static var spaceXXL: CGFloat { TokenValues.spaceXxl }
 
     /// Tile internal inset — fixed at every slot count (§2.1b rule: internal
     /// spacing ≤ external spacing).
-    public static let tileInset: CGFloat = spaceSM
+    public static var tileInset: CGFloat { spaceSM }
 
     /// Gutter between tiles: `space.md` at 45mm+, `space.sm` below.
     /// - Parameter canvasWidth: the safe-area content canvas width in pt.
+    /// The 45mm cutover is a device fact, not a tunable — it comes from
+    /// `WatchCanvas`'s measured table, the same source `isLargeCanvas` uses.
     public static func gridGutter(canvasWidth: CGFloat) -> CGFloat {
-        canvasWidth >= 198 ? spaceMD : spaceSM
+        canvasWidth >= WatchCanvas.mm45.width ? spaceMD : spaceSM
     }
 
     // MARK: - §2.1c Radius
 
-    public static let radiusSM: CGFloat = 6   // tile fills
-    public static let radiusMD: CGFloat = 10  // list rows, Start-screen pill
-    public static let radiusFull: CGFloat = .infinity // capsule / circular controls
+    public static var radiusSM: CGFloat { TokenValues.radiusSm }  // tile fills
+    public static var radiusMD: CGFloat { TokenValues.radiusMd }  // list rows, Start-screen pill
+    /// Capsule / circular controls. Stays a literal — JSON has no clean infinity.
+    public static let radiusFull: CGFloat = .infinity
 
     // MARK: - §2.1d Motion
 
-    public static let motionPage: Double = 0.30
-    public static let motionValue: Double = 0.25
-    public static let motionPulse: Double = 1.2
+    public static var motionPage: Double { TokenValues.motionPage }
+    public static var motionValue: Double { TokenValues.motionValue }
+    public static var motionPulse: Double { TokenValues.motionPulse }
 
     public static var pageAnimation: Animation { .easeInOut(duration: motionPage) }
     public static var valueAnimation: Animation { .easeInOut(duration: motionValue) }
@@ -132,51 +136,51 @@ public enum DesignTokens {
     /// tile or button on touch-down, reverting at the same duration on
     /// release/cancel. One shared press treatment app-wide (Controls-page
     /// buttons, Start-screen rows, the Stacks segment tile).
-    public static let statePressedScale: CGFloat = 0.92
-    public static let statePressedDuration: Double = 0.08
+    public static var statePressedScale: CGFloat { TokenValues.statePressedScale }
+    public static var statePressedDuration: Double { TokenValues.motionPressedDuration }
     public static var statePressedAnimation: Animation { .easeOut(duration: statePressedDuration) }
 
     // MARK: - §2.2 Color — primitives
 
     private enum Primitive {
-        static let black = Color(hex: 0x000000)
-        static let white = Color(hex: 0xFFFFFF)
-        static let gray1 = Color(hex: 0x98989D)
-        static let gray2 = Color(hex: 0x8E8E93)
-        static let gray3 = Color(hex: 0x6E6E73)
-        static let green = Color(hex: 0x30D158)
-        static let yellow = Color(hex: 0xFFD60A)
-        static let orange = Color(hex: 0xFF9F0A)
-        static let red = Color(hex: 0xFF453A)
-        static let blue = Color(hex: 0x0A84FF)
-        static let teal = Color(hex: 0x40C8E0)
+        static var black: Color { TokenValues.colorBlack }
+        static var white: Color { TokenValues.colorWhite }
+        static var gray1: Color { TokenValues.colorGray1 }
+        static var gray2: Color { TokenValues.colorGray2 }
+        static var gray3: Color { TokenValues.colorGray3 }
+        static var green: Color { TokenValues.colorGreen }
+        static var yellow: Color { TokenValues.colorYellow }
+        static var orange: Color { TokenValues.colorOrange }
+        static var red: Color { TokenValues.colorRed }
+        static var blue: Color { TokenValues.colorBlue }
+        static var teal: Color { TokenValues.colorTeal }
     }
 
     // MARK: - §2.2 Color — semantic aliases
 
-    public static let surfaceBackground = Primitive.black
+    public static var surfaceBackground: Color { Primitive.black }
 
     /// `rgba(255,255,255,0.12)` — n/a in AOD (no filled surfaces drawn).
-    public static let surfaceRaised = Color.white.opacity(0.12)
+    public static var surfaceRaised: Color { Primitive.white.opacity(TokenValues.alphaSurfaceRaised) }
     /// `rgba(255,255,255,0.18)` — pressed state of `surfaceRaised`.
-    public static let surfaceRaisedStrong = Color.white.opacity(0.18)
+    public static var surfaceRaisedStrong: Color { Primitive.white.opacity(TokenValues.alphaSurfaceRaisedStrong) }
 
     /// Identical in Active/AOD per §1.4a — the system's luminance reduction
     /// is the only dimming ever applied to primary text/numerals.
-    public static let textPrimary = Primitive.white
-    public static let textSecondary = Primitive.gray1
+    public static var textPrimary: Color { Primitive.white }
+    public static var textSecondary: Color { Primitive.gray1 }
 
-    public static let textTertiaryActive = Primitive.gray3
+    public static var textTertiaryActive: Color { Primitive.gray3 }
     /// Lighter than Active per §1.4a (AOD never darkens).
-    public static let textTertiaryAOD = Primitive.gray2
+    public static var textTertiaryAOD: Color { Primitive.gray2 }
     public static func textTertiary(isAOD: Bool) -> Color { isAOD ? textTertiaryAOD : textTertiaryActive }
 
-    public static let semanticNeutral = Primitive.gray2
-    public static let semanticInfo = Primitive.blue
-    public static let semanticSuccess = Primitive.green
-    public static let semanticCaution = Primitive.yellow
-    public static let semanticWarning = Primitive.orange
-    public static let semanticCritical = Primitive.red
+    public static var semanticNeutral: Color { Primitive.gray2 }
+    public static var semanticInfo: Color { Primitive.blue }
+    public static var semanticSuccess: Color { Primitive.green }
+    public static var semanticCaution: Color { Primitive.yellow }
+    public static var semanticWarning: Color { Primitive.orange }
+    public static var semanticCritical: Color { Primitive.red }
 
     /// `accent.zone.1…5` — domain-neutral intensity ramp, bound by HR zones
     /// *and* FTP/power zones (sr-designer ruling 1). `.6`/`.7` reserved,
@@ -225,14 +229,14 @@ public enum DesignTokens {
         }
     }
 
-    public static let accentPaceAhead = semanticSuccess
-    public static let accentPaceBehind = semanticCritical
-    public static let accentAcquiring = semanticCaution
-    public static let accentBrand = Primitive.teal
+    public static var accentPaceAhead: Color { semanticSuccess }
+    public static var accentPaceBehind: Color { semanticCritical }
+    public static var accentAcquiring: Color { semanticCaution }
+    public static var accentBrand: Color { Primitive.teal }
 
-    public static let strokeDividerActive = Color.white.opacity(0.12)
+    public static var strokeDividerActive: Color { Primitive.white.opacity(TokenValues.alphaStrokeDividerActive) }
     /// Raised in AOD or system luminance reduction erases the hairline.
-    public static let strokeDividerAOD = Color.white.opacity(0.20)
+    public static var strokeDividerAOD: Color { Primitive.white.opacity(TokenValues.alphaStrokeDividerAOD) }
     public static func strokeDivider(isAOD: Bool) -> Color { isAOD ? strokeDividerAOD : strokeDividerActive }
 
     public enum RecoveryBand: Sendable {
@@ -253,6 +257,19 @@ public enum DesignTokens {
             case .yellow: return "Moderate effort today."
             case .red: return "Consider an easy day."
             case .noData: return "Still learning your baseline."
+            }
+        }
+
+        /// Maps the persisted `TrainCore.RecoveryBand` onto the presentation
+        /// band. `nil` — no score computed yet — is `noData`, so the cold-start
+        /// string lives in the map above rather than being re-typed wherever a
+        /// score happens to be optional.
+        public init(_ band: TrainCore.RecoveryBand?) {
+            switch band {
+            case .green: self = .green
+            case .yellow: self = .yellow
+            case .red: self = .red
+            case nil: self = .noData
             }
         }
     }

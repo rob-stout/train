@@ -1,0 +1,92 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "$description": "Canonical design-token values for Train. Transcribed from DESIGN/01 §2.1–§2.2. This file is the single source of truth: `tools/gen-tokens.swift` compiles it into DesignTokens.Generated.swift (release path, compile-time constants), and in DEBUG builds it is also read at runtime from the bundle so edits refresh Xcode Previews without a regenerate. Semantic aliases and any token with behaviour (accentZone, StrainBand, gridGutter, radius.full) stay hand-written in DesignTokens.swift and bind to the values here.",
+
+  "color": {
+    "$type": "color",
+    "$description": "Primitive palette — DESIGN/01 §2.2. The only place raw hex may appear.",
+    "black":  { "$value": "#000000" },
+    "white":  { "$value": "#FFFFFF" },
+    "gray1":  { "$value": "#98989D" },
+    "gray2":  { "$value": "#8E8E93" },
+    "gray3":  { "$value": "#6E6E73" },
+    "green":  { "$value": "#30D158" },
+    "yellow": { "$value": "#FFD60A" },
+    "orange": { "$value": "#FF9F0A" },
+    "red":    { "$value": "#FF453A" },
+    "blue":   { "$value": "#0A84FF" },
+    "teal":   { "$value": "#40C8E0" }
+  },
+
+  "alpha": {
+    "$type": "number",
+    "$description": "White-on-black surface and hairline opacities — DESIGN/01 §2.2.",
+    "surfaceRaised":        { "$value": 0.12, "$description": "Low-emphasis fill (Lap, Water Lock, list rows). n/a in AOD." },
+    "surfaceRaisedStrong":  { "$value": 0.18, "$description": "Pressed state of surfaceRaised." },
+    "strokeDividerActive":  { "$value": 0.12, "$description": "Hairline between grid cells." },
+    "strokeDividerAOD":     { "$value": 0.20, "$description": "Raised in AOD or luminance reduction erases it." }
+  },
+
+  "typeMetric": {
+    "$type": "number",
+    "$description": "Bespoke metric-numeral ramp — DESIGN/01 §2.1. Sizes in pt; minScale is the per-step minimumScaleFactor from §2.5 (R6), tighter than the document-wide 0.7 as base size shrinks.",
+    "heroSize":     { "$value": 56 },
+    "heroMinScale": { "$value": 0.75 },
+    "xlSize":       { "$value": 40 },
+    "xlMinScale":   { "$value": 0.75 },
+    "lSize":        { "$value": 32 },
+    "lMinScale":    { "$value": 0.80 },
+    "mSize":        { "$value": 26 },
+    "mMinScale":    { "$value": 0.85 },
+    "sSize":        { "$value": 21 },
+    "sMinScale":    { "$value": 0.90 }
+  },
+
+  "type": {
+    "$type": "number",
+    "$description": "Unit/label sizes (§2.1) and the non-metric UI ramp (§2.1a). Sizes in pt.",
+    "unitSize":         { "$value": 15 },
+    "labelSize":        { "$value": 12 },
+    "labelTracking":    { "$value": 0.06, "$description": "em, converted to absolute pt at the call site." },
+    "labelSmallSize":   { "$value": 11, "$description": "Hard floor — never smaller." },
+    "captionSmallSize": { "$value": 11 },
+    "displaySize":      { "$value": 44 },
+    "displaySmallSize": { "$value": 32 },
+    "titleSize":        { "$value": 20 },
+    "bodySize":         { "$value": 16 },
+    "captionSize":      { "$value": 13 }
+  },
+
+  "space": {
+    "$type": "number",
+    "$description": "DESIGN/01 §2.1b. Rule: internal spacing <= external spacing.",
+    "xs":  { "$value": 4 },
+    "sm":  { "$value": 8 },
+    "md":  { "$value": 12 },
+    "lg":  { "$value": 16 },
+    "xl":  { "$value": 24 },
+    "xxl": { "$value": 32 }
+  },
+
+  "radius": {
+    "$type": "number",
+    "$description": "DESIGN/01 §2.1c. radius.full is .infinity and stays hand-written — JSON has no clean infinity.",
+    "sm": { "$value": 6,  "$description": "Tile fills." },
+    "md": { "$value": 10, "$description": "List rows, the 52pt Start-screen pill." }
+  },
+
+  "motion": {
+    "$type": "duration",
+    "$description": "DESIGN/01 §2.1d. Seconds. motion.page is load-bearing cross-spec — DESIGN/03 §5.3's double-tap guard binds to it.",
+    "page":            { "$value": 0.30 },
+    "value":           { "$value": 0.25 },
+    "pulse":           { "$value": 1.2 },
+    "pressedDuration": { "$value": 0.08 }
+  },
+
+  "state": {
+    "$type": "number",
+    "$description": "DESIGN/01 §2.1d state.pressed — 92% scale (not opacity; see the re-verification note in 01).",
+    "pressedScale": { "$value": 0.92 }
+  }
+}
