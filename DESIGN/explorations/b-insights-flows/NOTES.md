@@ -35,11 +35,13 @@ permanent "What this doesn't mean" block. A permissive sentence has nowhere to s
 slot that would hold it is already occupied by an amber caveat. This is the single strongest
 argument for B and the reason it should ship first.
 
-### R-2 · The band *colour* is where the app's opinion is allowed to live
-Once `guidance` becomes driver-derived, the recovery band colour is the only remaining summary
-judgement. That's correct placement: users read colour as *context* and sentences as
-*instruction*. Keep green/yellow/red; make the sentence observational. We lose nothing
-emotionally and gain compliance.
+### R-2 · Colour and sentence carry the opinion together, and the drivers make it auditable
+Users read colour as *context* and sentences as *instruction* — so a red band with an
+observational sentence is a worse artefact than a red band with "consider an easy day": it
+delivers the judgement through colour anyway, while withholding the one thing that would let the
+user act on it or argue with it. Keep green/yellow/red, keep the Tier-2 sentence, and put the
+Tier-1 drivers directly beneath (R1's pairing rule). The opinion is allowed; what's required is
+that it shows its work.
 
 ### R-3 · Evidence grade is a three-way redundant badge, and it grades the *literature*, not the
 ### measurement
@@ -102,10 +104,36 @@ report accumulating in History. This is what makes a weekly push safe to ship.
 Four rules, written to be **testable**, so they can eventually ship as lint over the insight-copy
 catalogue rather than as prose nobody rereads.
 
-### R1 · Observational verbs only
-Test: *does the sentence contain a verb that grants or withholds permission?* If yes, it fails.
-- ✕ "You're ready to push." / "Good day to push." / "Take it easy today."
-- ✓ "Your HRV is 12% above your 30-day baseline." / "Resting HR is 3 bpm below baseline."
+### R1 · Three tiers of voice — recommend freely, never diagnose
+The line that matters is the **disease claim**, not the permission-granting verb. FDA's general
+wellness policy (21st Century Cures §3060 → FD&C §520(o); *General Wellness: Policy for Low Risk
+Devices*) places fitness, sleep, and recovery guidance outside device regulation so long as it
+makes no reference to diagnosing, treating, curing, or preventing a disease. A training
+recommendation sits squarely inside that carve-out — it is what every competitor in the category
+ships.
+
+The test is *which tier does this sentence sit in*:
+
+| Tier | Voice | Example | Rule |
+|---|---|---|---|
+| **1 · Observation** | What the number did | "HRV is 18% below your 30-day baseline." | Always allowed, never needs hedging. |
+| **2 · Recommendation** | What to do about it | "Consider an easy day." | **Allowed.** Behavioural only — training, effort, sleep, recovery. Hedged verbs (*consider, try, aim for*); not imperatives implying necessity (*you must rest*, *do not train today*). |
+| **3 · Clinical** | What condition you have | "You may be overtrained / getting sick / hypertensive." | **Never ships.** No diagnosis, no prognosis, no implied detection of a condition — including by insinuation ("this pattern often precedes illness"). |
+
+Tier 2 is the product. Strip it and Train is a dashboard, which is the one shape that loses to
+Apple Fitness on every axis.
+
+**Pairing rule.** A Tier-2 sentence never travels alone. It ships with the Tier-1 observation
+that produced it, in that order — *recommendation, then its drivers*. "Consider an easy day" is
+a claim the user must be able to audit; "HRV −18%, resting HR +5 bpm vs your 30-day baseline"
+is the audit. This is what keeps a recommendation accountable without making it mute.
+
+**EU caveat.** EU MDR treats *prediction and prognosis* of disease as a device purpose, and
+Annex VIII Rule 11 is stricter than the FDA line above. Tiers 1–2 are unaffected; Tier 3 was
+already banned. Re-check before an EU release.
+
+None of this is legal advice — counsel should read the copy catalogue before health claims reach
+App Store metadata or marketing.
 
 ### R2 · Non-causal verbs for behaviour insights
 Allowed: *was associated with, coincided with, tended to, we observed*.
@@ -114,12 +142,59 @@ Banned: *caused, improved, hurt, boosted, wrecked, helped*.
 - ✓ "Nights you logged alcohol were associated with 4–9% lower recovery (17 nights vs 44).
   Association, not cause."
 
-### R3 · Population claims stay in the population
-Two clauses, always in this order: **your number**, then **what the literature saw in a
-population**. Never fuse them into a claim about this individual.
+### R3 · Name which population — the world's, or the user's own past
+"Population" does two different jobs in this app, and conflating them is the likeliest way we
+mislead someone. Every insight declares which one it draws on.
+
+**3a · Between-person literature** — published cohorts and trials (UK Biobank, MESA, a
+meta-analysis). These describe *other people*, in aggregate, and a between-person association
+does not transfer to an individual. So the finding stays in its population: two clauses, always
+in this order — **your number**, then **what the literature saw**.
 - ✕ "Your irregular sleep is raising your mortality risk."
 - ✓ "Your bedtime varied by 94 minutes this week. In UK Biobank data, that level of variability
   is associated with higher cardiovascular event risk."
+
+**3b · Within-person — the user's own history.** The n-of-1 comparison of their logged nights
+against their unlogged ones. This one *is* about them and may say so. What it cannot claim is
+cause: the nights weren't randomised and the confounders travel together (late nights, social
+context, and alcohol arrive as a bundle). Hence R2's verbs.
+- ✓ "Nights you logged alcohol were associated with 4–9% lower recovery (17 nights vs 44).
+  Your own data — association, not cause."
+
+The distinction cuts both ways, which is why it has to be visible: 3a is broadly evidenced but
+may not be about this user at all; 3b is definitely about this user but rests on a few dozen of
+their own nights. R-5's "What this does not say" field is where that limit gets stated plainly,
+and it names which source the insight used.
+
+#### R3 copy sub-rules — how the two are told apart in the sentence
+The target: a reader can tell which source a claim came from **without reading the citation**,
+because most won't. Six mechanisms, in order of how much work they do.
+
+| # | Mechanism | 3b · Your data | 3a · Research |
+|---|---|---|---|
+| i | **Grammatical subject** — the load-bearing rule | "you"/"your" is the subject: "**Your recovery** averaged 4–9% lower…" | the cohort or behaviour is the subject: "**In 88,000 UK Biobank participants**, irregular sleep timing was associated with…" |
+| ii | **Tense** | past and finished — *averaged, was, ran* | timeless — *is associated with, tend to* |
+| iii | **Disclosed n** (same slot, different referent) | "17 nights vs 44" | "88,000 participants" |
+| iv | **Hinge word** | — | every population clause opens with **"In …"**, and nothing else in the catalogue may |
+| v | **Evidence badge** | never carries one | **only** these carry one — its presence *is* the marker |
+| vi | **User-facing label** | "Your data" | "Research" |
+
+(i) is the one that matters most, because the highest-harm error is a population finding that
+installs the reader as its subject — "your irregular sleep is raising your mortality risk."
+(iv) works because R-6 already fixes clause order, so the switch always lands at the same
+position and users learn it. (vi) avoids "population", which is a research word that
+colloquially reads as *demographic* — a third thing we don't mean. Keep 3a/3b as internal spec
+vocabulary only.
+
+**The trap.** Citations lend borrowed authority, so 3a claims will *feel* more solid than 3b
+ones — backwards for personal decision-making. A meta-analysis of 88,000 strangers may not
+describe this user; 44 of their own nights certainly do. So don't hedge 3b harder than 3a merely
+because it lacks a PMID. 3b earns the more confident voice on **relevance** and the weaker one
+on **cause**, which is exactly what R2's verbs already encode. This is also why §2 R-3 keeps the
+badge colourless and never calls it "confidence".
+
+**Lint rule** (mechanical, catches the (i) failure class): *any string rendered with a citation
+badge must not have "your" as the subject of its main verb.*
 
 ### R4 · Educational, never clinical
 No diagnosis, no prescription, no implied detection of a condition.
@@ -134,20 +209,28 @@ No diagnosis, no prescription, no implied detection of a condition.
 |---|---|
 | A | May state plainly: "Short sleep reduces insulin sensitivity." |
 | B | Must hedge generality: "In one trial…" / "Research suggests…" |
-| C | Descriptive only, never prescriptive: "Your HRV is above baseline" — never "you're ready." |
+| C | A Tier-2 recommendation may still ship, but must carry the ambiguity rather than hide it: "HRV is above baseline — though HRV rises in both adapted and overreached athletes." Never launder weak evidence into a confident instruction. |
 
-### Shipped strings that fail R1 — replacements
-`RecoveryBand.guidance` currently ships permissive copy. Two compliant options:
+### Shipped strings, re-checked against R1
+`RecoveryBand.guidance` (`Packages/TrainMetricViews/…/DesignTokens.swift:250`) ships Tier-2
+recommendations. Under the ruleset above they are **compliant as written and stay.** An earlier
+draft of R1 struck them; that was an over-correction, not a compliance finding, and no code
+change was required.
 
-| Band | Shipped (fails R1) | Static drop-in | Driver-derived (recommended) |
-|---|---|---|---|
-| green | ~~"Good day to push."~~ | "Your inputs are above your 30-day baseline." | "HRV +12%, resting HR −3 bpm vs your 30-day baseline." |
-| yellow | ~~"Moderate effort today."~~ | "Your inputs are near your 30-day baseline." | "HRV within normal range; sleep 52 min under your 14-day mean." |
-| red | ~~"Consider an easy day."~~ | "Your inputs are below your 30-day baseline." | "HRV −18%, resting HR +5 bpm vs your 30-day baseline." |
-| noData | "Still learning your baseline." | *already compliant — keep verbatim* | *keep verbatim* |
+| Band | Shipped (Tier 2 — keep) | Tier-1 pairing to add when drivers land |
+|---|---|---|
+| green | "Good day to push." | "HRV +12%, resting HR −3 bpm vs your 30-day baseline." |
+| yellow | "Moderate effort today." | "HRV within normal range; sleep 52 min under your 14-day mean." |
+| red | "Consider an easy day." | "HRV −18%, resting HR +5 bpm vs your 30-day baseline." |
+| noData | "Still learning your baseline." | *already Tier 1 — no pairing needed* |
 
-The static column is a one-line-per-band change with zero architectural cost. I'd make it now,
-independent of which direction wins.
+The pairing column is what R1 requires and what Direction B's driver drawer already has a slot
+for; it needs Lane 3's real drivers, so it lands with them rather than now.
+
+Defect noted while checking, unrelated to copy: the band→sentence map exists **twice** — in
+`DesignTokens.swift:250` and again in `DashboardView.guidance(for:)`
+(`TrainiOS/Features/Dashboard/DashboardView.swift:73`), which also silently drops the `noData`
+case. The pairing work should collapse it to one source.
 
 ---
 
