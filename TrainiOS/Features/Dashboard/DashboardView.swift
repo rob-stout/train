@@ -1,5 +1,6 @@
 import SwiftUI
 import TrainCore
+import TrainMetricViews
 
 /// T4.4 stub: renders `RecoveryScore`/`StrainScore` from `ScoreProviding`
 /// fixture data. Lane 3 swaps in the real pipeline later by supplying a
@@ -32,10 +33,12 @@ struct DashboardView: View {
                     Text("\(Int(recovery.percent))%").font(.system(size: 40, weight: .bold, design: .rounded))
                     Circle().fill(color(for: recovery.band)).frame(width: 12, height: 12)
                 }
-                Text(guidance(for: recovery.band)).foregroundStyle(.secondary)
-            } else {
-                Text("Still learning your baseline.").foregroundStyle(.secondary)
             }
+            // Band copy has one home (DesignTokens.RecoveryBand), which maps the
+            // no-score case to `.noData` — so the cold-start string isn't a
+            // second, drift-prone literal here.
+            Text(DesignTokens.RecoveryBand(recovery?.band).guidance)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
@@ -67,14 +70,6 @@ struct DashboardView: View {
         case .green: return .green
         case .yellow: return .yellow
         case .red: return .red
-        }
-    }
-
-    private func guidance(for band: RecoveryBand) -> String {
-        switch band {
-        case .green: return "Good day to push."
-        case .yellow: return "Moderate effort today."
-        case .red: return "Consider an easy day."
         }
     }
 }
